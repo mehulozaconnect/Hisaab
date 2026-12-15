@@ -17,6 +17,12 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.6.1 — One-screen entry
+- Replaces the sentence-style screen (same switch: More › Quick entry › One-screen entry).
+- Date and time on top; Expense / Income / Transfer; account chips; big amount; category chips (your usual ones first); sub-category chips; optional Paid to; keypad always visible; one Add button. No pop-up panels.
+- "More options" opens the full form for photo, repeat, split, notes and the rest.
+
 ## 3.6 — Sentence entry and New Home (both optional, in More › Quick entry)
 - Sentence style entry screen: "I spent ₹__ on __ from __ at __ on __". Tap any blank to fill it; empty blanks are dashed. Works for expense, income ("I got…") and transfer ("I moved…").
 - New Home layout: greeting and date, today's everyday spending with a ring against today's allowance (or a usual day), this week's bars, the month against budget with a pace marker, swipeable cards (daily average, next bill, share of income kept), one alert or tip, the next 7 days of bills/EMIs/salary, then Tap to add and Today. EMIs and bills paid today are shown separately, not mixed into today's number.
