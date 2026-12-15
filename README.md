@@ -22,6 +22,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.7.2
+- Removed Tap to add from Home.
+- Home summary card now has a dashed line on the week bars for your daily allowance (or usual day), and three money-health lines under it: month-end forecast against budget (including bills and EMIs still due), how much of your income you'd save, and this week's daily pace against your allowance with a target for the coming days when you're over.
+
 ## 3.7.1
 - Tap to add now suggests items (your sub-categories, e.g. Milk, Fruits, Vegetables, Tea), not shops or apps (Blinkit, a chemist). Ranked by the time and weekday you usually log them in past entries. EMIs and investments are left out. One tap saves the item with its usual amount and account, without a shop name.
 
