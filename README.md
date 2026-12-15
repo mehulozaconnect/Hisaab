@@ -19,6 +19,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.6.3
+- One-screen entry with long sub-category lists: shows your 8 most-used (and usual-for-now) first, "+N more" for the rest, and a search box to type a few letters (e.g. "but" → Butter). After picking, the list folds to your choice with Change.
+
 ## 3.6.2
 - One-screen entry: accounts, categories and sub-categories now wrap onto lines, so everything is visible without sliding sideways. After you pick a category, the list folds to just that one (with Change) and its sub-categories show right below. Slightly smaller keypad so "Paid to" stays visible.
 

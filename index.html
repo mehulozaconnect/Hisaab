@@ -1328,6 +1328,10 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .one-kp button.del{color:var(--expense);background:color-mix(in srgb,var(--expense) 12%,var(--surface-2))}
 .one-kp button:active{filter:brightness(1.15)}
 .one-save{width:100%;min-height:54px;border-radius:999px!important;font-size:16.5px!important}
+
+.one-row .xtra{display:none}
+.one-l span{font-weight:600;text-transform:none;letter-spacing:0}
+.one-find{flex:1 0 100%;height:40px!important;min-height:0!important;border-radius:12px!important;padding:0 12px!important;font-size:14px!important;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -1346,7 +1350,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.6.2';
+const APP_VERSION = '3.6.3';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1890,6 +1894,10 @@ function qePrevHTML(v) {
   const chip = (txt, cls = '') => `<span class="qp-c ${cls}">${txt}</span>`;
   return `<div class="qp-h">Looks like</div><div class="qp-cs">${chip(amt > 0 ? rupees(amt) : 'amount?', amt > 0 ? (p.type === 'income' ? 'inc' : 'exp') : 'miss')}${p.payee ? chip(esc(p.payee)) : ''}${p.type === 'transfer' ? chip(`${esc(a?.name || '?')} → ${esc(ta?.name || '?')}`) : chip(c ? `${esc(c.icon)} ${esc(subName(c, p.subId) || c.name)}` : 'category?', c ? '' : 'miss')}${p.type !== 'transfer' && a ? chip(esc(a.name), 'acc') : ''}${p.date !== today() ? chip(fmtShort(p.date)) : ''}${p.type === 'income' ? chip('Income', 'inc') : ''}</div>`;
 }
+
+// type to find a sub-category on the one-screen entry
+document.addEventListener('input', e => { if (!e.target.classList?.contains('one-find')) return; const q = e.target.value.trim().toLowerCase(), row = e.target.closest('.one-row');
+  row.querySelectorAll('button[data-nm]').forEach(b => { b.style.display = q ? (b.dataset.nm.includes(q) ? 'inline-flex' : 'none') : ''; }); const m = row.querySelector('.one-moresub'); if (m) m.style.display = q ? 'none' : ''; });
 let qpT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'qeIn') return; clearTimeout(qpT); qpT = setTimeout(() => { const el = $('#qePrev'), v = $('#qeIn')?.value || ''; if (!el) return; let h = ''; if (!QK('prev')) { el.hidden = true; return; } try { h = qePrevHTML(v); } catch (er) { h = ''; } el.innerHTML = h; el.hidden = !h; }, 160); });
 function sugChipsHTML(f) {
@@ -4823,7 +4831,9 @@ function oneHTML() {
   const tos = activeAccounts().filter(a => a.id !== f.accountId).sort((a, b) => (U['t' + b.id] || 0) - (U['t' + a.id] || 0));
   const chipA = (a, on, act) => `<button class="${on ? 'on' : ''}" data-act="${act}" data-id="${a.id}">${ACC_TYPES[a.type]?.icon || ''} ${esc(a.name)}</button>`;
   const c = catById(f.catId);
-  const subs = c ? c.subs.slice().sort((a, b) => (U['s' + c.id + '|' + b.id] || 0) - (U['s' + c.id + '|' + a.id] || 0)) : [];
+  const us = c && !f.id ? smartUsuals(t, { byCat: true, limit: 40, all: true }).filter(x => x.last.catId === c.id).map(x => x.last.subId || '') : [];
+  const ss = x => (us.includes(x.id) ? 1000 - us.indexOf(x.id) * 10 : 0) + (U['s' + c.id + '|' + x.id] || 0);
+  const subs = c ? c.subs.slice().sort((a, b) => ss(b) - ss(a)) : [];
   const d0 = f.date === today() ? 'Today' : f.date === addDays(today(), -1) ? 'Yesterday' : fmtFormDate(f.date);
   const clock = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const K = (v, l = v, cls = '') => `<button type="button" class="${cls}" data-act="kp" data-v="${v}" aria-label="${KP_LABEL[v] || v}">${l}</button>`;
@@ -4839,7 +4849,9 @@ function oneHTML() {
     <div class="tf-sub"><div class="calc" id="tfCalc">${amountCalcText(f.amountStr)}</div><div class="fxline" id="tfFx"${f.cur === 'INR' ? ' hidden' : ''}>${fxLineHTML()}</div>${cardPayChips()}</div>`;
   if (t !== 'transfer') {
     h += `<div class="one-l">Category</div><div class="one-row one-cats">${(f.catId && !f.catOpen ? cats.filter(x => x.id === f.catId) : cats).map(x => `<button class="${f.catId === x.id ? 'on' : ''}" style="--c:${esc(x.color || '#8D99AE')}" data-act="oneCat" data-id="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}${f.catId && !f.catOpen ? `<button class="one-chg" data-act="oneCatOpen">Change ${ic('chevR', 13)}</button>` : ''}</div>`;
-    if (c && subs.length) h += `<div class="one-l">Sub-category</div><div class="one-row">${`<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="">None</button>`}${subs.map(x => `<button class="${f.subId === x.id ? 'on' : ''}" data-act="oneSub" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+    if (c && subs.length) { const sel = subs.find(x => x.id === f.subId), SHOW = 8;
+      if (sel && !f.subOpen) h += `<div class="one-l">Sub-category</div><div class="one-row"><button class="on" data-act="oneSubOpen">${esc(sel.name)}</button><button class="one-chg" data-act="oneSubOpen">Change ${ic('chevR', 13)}</button></div>`;
+      else h += `<div class="one-l">Sub-category${subs.length > SHOW ? ` <span>· ${subs.length}, most used first</span>` : ''}</div><div class="one-row one-subs">${subs.length > 10 ? `<input type="search" class="one-find" placeholder="Search ${esc(c.name)}…" aria-label="Search sub-categories" autocomplete="off">` : ''}<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="" data-nm="none">None</button>${subs.map((x, i) => `<button class="${f.subId === x.id ? 'on' : ''}${i >= SHOW && !f.subAll ? ' xtra' : ''}" data-act="oneSub" data-id="${x.id}" data-nm="${esc(x.name.toLowerCase())}">${esc(x.name)}</button>`).join('')}${subs.length > SHOW && !f.subAll ? `<button class="one-chg one-moresub" data-act="oneSubAll">+${subs.length - SHOW} more</button>` : ''}</div>`; }
   }
   h += `<input type="text" id="tfPayee" class="one-in" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'Received from (optional)' : t === 'transfer' ? 'Note (optional)' : 'Paid to (optional), e.g. DMart'}" autocomplete="off"><div class="sugg" id="tfPayeeSugg" hidden></div>
     <button class="link small one-more" data-act="oneClassic">More options: photo, repeat, split, notes ${ic('chevR', 13)}</button></div>`;
@@ -6288,9 +6300,11 @@ const A = {
     S.txns = S.txns.filter(x => x.id !== id); if (t?.receipt) releaseReceipt(t.receipt); save(); closeSheet(); render(); toast('Transaction deleted'); },
   oneAcc: b => { TF.accountId = b.dataset.id; TF.accPicked = true; if (TF.toAccountId === TF.accountId) TF.toAccountId = ''; refreshTx(); },
   oneTo: b => { TF.toAccountId = b.dataset.id; refreshTx(); },
-  oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; refreshTx(); },
+  oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); },
   oneCatOpen: () => { TF.catOpen = true; refreshTx(); },
-  oneSub: b => { TF.subId = b.dataset.id; refreshTx(); },
+  oneSub: b => { TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); },
+  oneSubOpen: () => { TF.subOpen = true; refreshTx(); },
+  oneSubAll: () => { TF.subAll = true; refreshTx(); },
   oneClassic: () => { finalizeAmount(); TF.classic = true; TF.panel = null; refreshTx(); },
   tfType: b => { const v = b.dataset.v; if (TF.type === v) return; TF.type = v; TF.taxTag = ''; if (v !== 'expense') TF.claimOn = false; const c = catById(TF.catId); if (!c || c.type !== v) { TF.catId = ''; TF.subId = ''; TF.catView = ''; } if (v === 'income') TF.emiOn = false; if (!TF.id) { const fp = firstPanel(TF); TF.panel = fp || (['cat', 'to'].includes(TF.panel) ? null : TF.panel); } refreshTx(); },
   tfPanel: b => { const v = b.dataset.v; setPanel(TF.panel === v && v !== 'amt' ? null : v); if (v === 'amt') { const r = $('#tfPanel', TFw); r?.scrollIntoView?.({ block: 'nearest' }); } },
