@@ -15,6 +15,12 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.5 — Quick entry (optional, all off until switched on in More › Quick entry)
+- Tap to add on Home: one small sideways row of what you usually log at this time and on this day, learned from the last 4 months (time of entry, day of week). Saturday groceries come up on Saturdays, morning things in the morning; something already logged today drops down. Tap to save, hold to change the amount. Hide any pick from "Usual … picks".
+- Usual picks on the keypad: category and account shortcuts above the number keys, and the Done key becomes Save once a category is picked.
+- Preview while typing: shows how a one-line entry will be read (amount, payee, category, account, date) before you press go.
+
 ## 3.4.3
 - Removed the Undo button after saving. To remove an entry, tap it in Transactions and delete it.
 

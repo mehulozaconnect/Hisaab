@@ -1196,6 +1196,40 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .trow .subrows .num{display:inline-flex;align-items:center;gap:8px}
 .stack{width:100%;height:auto;display:block;margin-top:6px}
 .catrow .nm small{font-size:11px;font-weight:700;margin-left:1px}
+
+/* 3.5 tap-to-add + live preview + keypad suggestions */
+.usl-sec{display:grid;gap:8px;min-width:0}
+.usl-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.usl-h h2{font:700 16px var(--f-display);margin:0}
+.usl-h .link{display:inline-flex;align-items:center;gap:2px;font-weight:700}
+.usl-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:2px 18px;scroll-padding-inline:18px}
+.usl-row::-webkit-scrollbar{display:none}
+.usl-row .usl{flex:0 0 136px}
+.usl{display:grid;gap:3px;min-width:0;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .08s}
+.usl:active{transform:scale(.97);background:var(--accent-soft)}
+.usl .u-r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.usl .u-n{font-size:14.5px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.usl .u-s{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usl .ci{width:34px!important;height:34px!important;border-radius:11px!important;font-size:17px!important;background:color-mix(in srgb,var(--c,#8D99AE) 20%,var(--surface))!important;border:0!important}
+.usl .u-t{min-width:0;display:grid}
+.usl .u-t b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usl .u-t small{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usl .u-a{font:700 16px var(--f-display)}
+.usl-tip{margin:-2px 2px 0;font-size:12px;color:var(--muted);font-weight:600}
+.qe-prev{position:absolute;left:12px;right:12px;bottom:calc(100% + 8px);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgb(19 33 26 / .16)}
+.qp-h{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.qp-cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.qp-c{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:800;color:var(--ink)}
+.qp-c.exp{background:color-mix(in srgb,var(--expense) 14%,var(--surface));color:var(--expense)}
+.qp-c.inc{background:color-mix(in srgb,var(--income) 14%,var(--surface));color:var(--income)}
+.qp-c.acc{background:var(--accent-soft);color:var(--accent)}
+.qp-c.miss{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
+.tp-sug{display:flex;align-items:center;gap:8px;padding:0 14px 8px;min-width:0}
+.tp-sl{flex:none;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);width:62px}
+.tp-sc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px 0}
+.tp-sc::-webkit-scrollbar{display:none}
+.tp-sc .chip{flex:none;white-space:nowrap}
+.tp-kp .done.save{background:var(--accent);color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -1214,7 +1248,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.4.3';
+const APP_VERSION = '3.5.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1654,7 +1688,7 @@ function homeTodayHTML(td) {
   return h + '</section>';
 }
 function dockHTML() {
-  return `<div class="qdock" id="qdock"><button class="qd-add" data-act="newTx" aria-label="Add with the full form">${ic('plus', 22)}</button><input type="text" id="qeIn" placeholder="What did you spend?" autocomplete="off" aria-label="Type an entry in one line">${micOK() ? `<button class="qd-mic qb-mic" data-act="qeMic" aria-label="Say an entry">${ic('mic', 21)}</button>` : ''}<button class="qd-go qb-go" data-act="qeGo" aria-label="Fill in the entry">${ic('send', 19)}</button></div>`;
+  return `<div class="qdock" id="qdock"><div class="qe-prev" id="qePrev" hidden></div><button class="qd-add" data-act="newTx" aria-label="Add with the full form">${ic('plus', 22)}</button><input type="text" id="qeIn" placeholder="What did you spend?" autocomplete="off" aria-label="Type an entry in one line">${micOK() ? `<button class="qd-mic qb-mic" data-act="qeMic" aria-label="Say an entry">${ic('mic', 21)}</button>` : ''}<button class="qd-go qb-go" data-act="qeGo" aria-label="Fill in the entry">${ic('send', 19)}</button></div>`;
 }
 // keep the box above the phone keyboard
 (function () { const vv = window.visualViewport; if (!vv) return; const f = () => { const d = document.getElementById('qdock'); if (!d) return; const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); d.style.transform = k > 60 ? `translateY(${-(k - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tab-h')) || 66))}px)` : ''; d.classList.toggle('kb', k > 60); }; vv.addEventListener('resize', f); vv.addEventListener('scroll', f); })();
@@ -1692,6 +1726,84 @@ function avgSheetHTML() {
   const wa = wd.map((v, i) => wn[i] ? v / wn[i] : 0), wmx = Math.max(1, ...wa), top = wa.indexOf(Math.max(...wa)), WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], WDL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   if (wmx > 1 && daysIn(from90, td) >= 14) h += `<section class="sec"><div class="sec-h"><h2>By day of the week</h2><span class="small muted" style="font-weight:700">last ${Math.min(90, daysIn(from90, td))} days</span></div><div class="card pad"><p class="av-note" style="margin:0 0 10px">You spend the most on <b>${WDL[top]}s</b>: about ${R(wa[top])} on an average ${WDL[top]}.</p><div class="av-wd">${wa.map((v, i) => `<div class="${i === top ? 'wtop' : ''}"><i style="height:${Math.max(4, v / wmx * 100).toFixed(1)}%"></i><span>${WD[i]}</span></div>`).join('')}</div></div></section>`;
   return h + '</div>';
+}
+
+
+/* ================= 3.5 Smart usuals: what you normally log at this time and day ================= */
+const DOW_L = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function hrOf(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t.time || ''); if (m) return +m[1] + +m[2] / 60;
+  if (t.createdAt) { const d = new Date(t.createdAt), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (k === t.date) return d.getHours() + d.getMinutes() / 60; } return null; }
+function fmtHr(h) { let m = Math.round(h * 4) / 4, H = Math.floor(m) % 24, M = Math.round((m - Math.floor(m)) * 60); const ap = H >= 12 ? 'pm' : 'am', h12 = H % 12 || 12; return `${h12}${M ? ':' + String(M).padStart(2, '0') : ''} ${ap}`; }
+function dayPart(h) { return h < 5 ? 'late night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night'; }
+function smartUsuals(type = 'expense', opt = {}) {
+  const now = opt.now || new Date(), td = today(), hr = now.getHours() + now.getMinutes() / 60, dow = now.getDay(), from = addDays(td, -120), hide = opt.all ? {} : (S.settings.uslHide || {}), M = {}, wk = d => d === 0 || d === 6;
+  for (const t of S.txns) {
+    if (t.type !== type || t.date < from || t.date > td || t.emiId || t.billId || t.feeFor || t.fx || t.splitId || t.lend || t.claim || !(t.amount > 0)) continue;
+    const key = opt.byCat ? `${t.catId}|${t.subId || ''}` : `${t.catId}|${t.subId || ''}|${normKey(t.payee)}`;
+    const x = M[key] ||= { key, n: 0, s: 0, days: new Set(), amts: {}, accs: {}, last: t, hrs: [], dows: [0, 0, 0, 0, 0, 0, 0], today: 0 };
+    const h = hrOf(t), d = parseYmd(t.date).getDay(), age = daysIn(t.date, td) - 1;
+    x.n++; x.days.add(t.date); x.amts[t.amount] = (x.amts[t.amount] || 0) + 1; x.accs[t.accountId] = (x.accs[t.accountId] || 0) + (age < 30 ? 2 : 1); x.dows[d]++;
+    if (h !== null) x.hrs.push(h); if (t.date > x.last.date || (t.date === x.last.date && (t.createdAt || 0) > (x.last.createdAt || 0))) x.last = t; if (t.date === td) x.today++;
+    const dh = h === null ? 3 : Math.min(Math.abs(h - hr), 24 - Math.abs(h - hr)), tw = Math.exp(-(dh * dh) / (2 * 1.4 * 1.4)), dw = d === dow ? 1.3 : wk(d) === wk(dow) ? 1 : .7;
+    x.s += Math.exp(-age / 50) * (.12 + tw) * dw;
+  }
+  const L = Object.values(M).filter(x => x.days.size >= 2 && !hide[x.key] && catById(x.last.catId));
+  for (const x of L) {
+    x.s *= Math.min(3, Math.max(.12, (x.dows[dow] + .5) / (x.n / 7 + .5))); // fits this day of the week? (groceries on Saturday, office auto on weekdays)
+    if (x.today >= Math.max(1, Math.round(x.n / x.days.size))) x.s *= .12; // already logged as often as usual today
+    const am = Object.entries(x.amts).sort((a, b) => b[1] - a[1]); if (am[0][1] >= 2 && am[0][1] / x.n >= .3) x.amount = +am[0][0]; else { const r = S.txns.filter(t => t.type === type && `${t.catId}|${t.subId || ''}${opt.byCat ? '' : '|' + normKey(t.payee)}` === x.key).sort(sortTx).slice(0, 5).map(t => t.amount).sort((a, b) => a - b); const md = r[r.length >> 1] || x.last.amount; x.amount = md >= 200 ? Math.round(md / 10) * 10 : md; }
+    x.acc = Object.entries(x.accs).sort((a, b) => b[1] - a[1])[0][0]; if (!accById(x.acc) || accById(x.acc).archived) x.acc = defaultAccountId();
+    const c = catById(x.last.catId); x.c = c; x.name = opt.byCat ? (subName(c, x.last.subId) || c.name) : txTitle(x.last);
+    const topD = x.dows.indexOf(Math.max(...x.dows)), hs = x.hrs.slice().sort((a, b) => a - b), med = hs.length ? hs[hs.length >> 1] : null;
+    x.why = x.days.size >= 3 && x.dows[topD] / x.n >= .6 ? DOW_L[topD] + 's' : med !== null && hs.length >= 3 && hs.filter(h => Math.abs(h - med) <= 1.5).length / hs.length >= .6 ? 'around ' + fmtHr(med) : x.days.size >= 20 ? 'almost daily' : `${x.days.size} times lately`;
+  }
+  return L.sort((a, b) => b.s - a.s).slice(0, opt.limit || 6);
+}
+const QK = k => !!(S.settings.qk || {})[k]; // optional quick-entry helpers, each off until switched on in More
+let USL = [];
+function usualsHTML() {
+  if (!QK('usl')) { USL = []; return ''; } USL = smartUsuals('expense', { limit: 6 }); if (USL.length < 2) return '';
+  const now = new Date(), part = dayPart(now.getHours() + now.getMinutes() / 60), wkEnd = now.getDay() === 0 || now.getDay() === 6;
+  return `<section class="usl-sec"><div class="usl-h"><h2>Tap to add</h2><button class="link small" data-act="uslSheet">${wkEnd ? DOW_L[now.getDay()] : 'Usual'} ${part} picks ${ic('chevR', 13)}</button></div>
+    <div class="usl-row">${USL.map((x, i) => `<button class="usl" data-act="uslTap" data-i="${i}" aria-label="Add ${esc(x.name)} ${rupees(x.amount)}"><span class="u-r">${catIcon(x.c)}<b class="u-a num">${rupees(x.amount)}</b></span><b class="u-n">${esc(x.name)}</b><small class="u-s">${esc(x.why.replace('around ', '~'))} · ${esc(accById(x.acc)?.name || '')}</small></button>`).join('')}</div>
+</section>`;
+}
+function uslForm(x, extra = {}) { return newForm('expense', Object.assign({ amountStr: String(x.amount), accountId: x.acc, catId: x.last.catId, subId: x.last.subId || '', payee: x.last.payee || '', taxTag: x.last.taxTag || '' }, extra)); }
+async function uslSave(x) {
+  const f = uslForm(x); f.panel = null; f.tapLabel = x.name; TF = f; const n0 = S.txns.length;
+  try { await saveTx(); } finally { if (S.txns.length === n0 && TF === f) openTx(f); else if (!TFw) TF = null; }
+}
+function uslSheetHTML() {
+  const all = smartUsuals('expense', { limit: 14, all: true }), hide = S.settings.uslHide || {};
+  return head('Tap-to-add picks') + `<div class="sh-body"><p class="small muted" style="margin:0;font-weight:600">Hisaab looks at the last 4 months: what you log, at what time and on which day. Things you usually log around now, or on this day of the week, come first. Something you have already logged today drops down.</p>
+    ${all.length ? `<div class="card rows">${all.map(x => `<div class="rowi">${catIcon(x.c, true)}<span class="tt"><b>${esc(x.name)} · ${rupees(x.amount)}</b><small>${esc(accById(x.acc)?.name || '')} · ${esc(x.why)} · ${x.n} times</small></span><button class="chip sm${hide[x.key] ? '' : ' on'}" data-act="uslHide" data-k="${esc(x.key)}">${hide[x.key] ? 'Hidden' : 'Shown'}</button></div>`).join('')}</div>` : '<div class="card empty"><b>Nothing yet</b><span>Once you log the same thing a couple of times, it shows up here.</span></div>'}</div>`;
+}
+// long-press on a tile opens it with the keypad so the amount can be changed
+(function () { let tm = null, el = null;
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.usl'); if (!b) return; el = b; b._lp = false; clearTimeout(tm); tm = setTimeout(() => { b._lp = true; navigator.vibrate?.(15); const x = USL[+b.dataset.i]; if (x) { const f = uslForm(x); f.panel = 'amt'; f.amountStr = ''; f.qeInfo = `${x.name}: type today's amount (usually ${rupees(x.amount)}) and tap Save.`; openTx(f); } }, 480); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(tm), true));
+  document.addEventListener('contextmenu', e => { if (e.target.closest?.('.usl')) e.preventDefault(); });
+})();
+// what one line will be saved as, shown while typing
+function qePrevHTML(v) {
+  if (!v.trim()) return '';
+  const parts = qeSplit(v); if (parts.length > 1) return `<div class="qp-h">${parts.length} entries · tap go to check them</div>`;
+  const p = parseQuick(v), c = catById(p.catId), a = accById(p.accountId), amt = evalAmount(p.amountStr), ta = accById(p.toAccountId);
+  const chip = (txt, cls = '') => `<span class="qp-c ${cls}">${txt}</span>`;
+  return `<div class="qp-h">Looks like</div><div class="qp-cs">${chip(amt > 0 ? rupees(amt) : 'amount?', amt > 0 ? (p.type === 'income' ? 'inc' : 'exp') : 'miss')}${p.payee ? chip(esc(p.payee)) : ''}${p.type === 'transfer' ? chip(`${esc(a?.name || '?')} → ${esc(ta?.name || '?')}`) : chip(c ? `${esc(c.icon)} ${esc(subName(c, p.subId) || c.name)}` : 'category?', c ? '' : 'miss')}${p.type !== 'transfer' && a ? chip(esc(a.name), 'acc') : ''}${p.date !== today() ? chip(fmtShort(p.date)) : ''}${p.type === 'income' ? chip('Income', 'inc') : ''}</div>`;
+}
+let qpT = null;
+document.addEventListener('input', e => { if (e.target.id !== 'qeIn') return; clearTimeout(qpT); qpT = setTimeout(() => { const el = $('#qePrev'), v = $('#qeIn')?.value || ''; if (!el) return; let h = ''; if (!QK('prev')) { el.hidden = true; return; } try { h = qePrevHTML(v); } catch (er) { h = ''; } el.innerHTML = h; el.hidden = !h; }, 160); });
+function sugChipsHTML(f) {
+  if (!QK('kp') || f.id || f.type === 'transfer') return ''; const L = smartUsuals(f.type, { byCat: true, limit: 5, all: true }); if (!L.length) return '';
+  return `<div class="tp-sug"><span class="tp-sl">Usual now</span><div class="tp-sc">${L.map((x, i) => `<button class="chip${f.catId === x.last.catId && (f.subId || '') === (x.last.subId || '') ? ' on' : ''}" data-act="tfSug" data-i="${i}">${esc(x.c.icon)} ${esc(x.name)}</button>`).join('')}</div></div>`;
+}
+function accQuickHTML(f) {
+  if (!QK('kp') || f.id || f.type === 'transfer') return ''; const from = addDays(today(), -60), n = {};
+  S.txns.forEach(t => { if (t.date >= from && t.type === f.type) n[t.accountId] = (n[t.accountId] || 0) + 1; });
+  const L = activeAccounts().slice().sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0)).slice(0, 4); if (L.length < 2) return '';
+  if (f.accountId && !L.some(a => a.id === f.accountId) && accById(f.accountId)) L[3] = accById(f.accountId);
+  return `<div class="tp-sug"><span class="tp-sl">${f.type === 'income' ? 'Into' : 'From'}</span><div class="tp-sc">${L.filter(Boolean).map(a => `<button class="chip${f.accountId === a.id ? ' on' : ''}" data-act="tfAccQuick" data-id="${a.id}">${ACC_TYPES[a.type]?.icon || ''} ${esc(a.name)}</button>`).join('')}</div></div>`;
 }
 
 function viewHome() {
@@ -1749,6 +1861,7 @@ function viewHome() {
       return `<section class="sec"><div class="sec-h"><h2>Subscriptions</h2><button class="link" data-act="subsSheet">All</button></div><button class="card pad subs-card" data-act="subsSheet"><span><b class="num">${rupees(m)}</b> a month on ${L.length} subscription${L.length > 1 ? 's' : ''} · ${rupees(m * 12)} a year</span><span class="small muted">${L.slice(0, 3).map(x => esc(x.name)).join(', ')}${L.length > 3 ? '…' : ''}</span></button></section>`; },
     nwtrend: () => nwSectionHTML(),
     days: () => homeTodayHTML(td),
+    usuals: () => usualsHTML(),
     week: () => homeDaysHTML(td, 'week')
   };
   const L = homeLayout();
@@ -2328,6 +2441,7 @@ function viewMore() {
     ${row('cashCheck', 'wallet', 'Cash check', 'Match Hisaab with the cash in your wallet')}
     ${row('homeEdit', 'edit', 'Customise Home', 'Choose and order what Home shows')}
   </div></section>
+  <section class="sec"><div class="sec-h"><h2>Quick entry</h2></div><div class="card rows">${[['usl', 'Tap to add on Home', 'One small row of what you usually log at this time and day. Tap to save, hold to change the amount'], ['kp', 'Usual picks on the keypad', 'Category and account shortcuts above the number keys, and a Save key once a category is picked'], ['prev', 'Preview while typing', 'Shows how a one-line entry will be saved before you press go']].map(([k, t, d]) => `<button class="rowi" data-act="qkToggle" data-v="${k}" aria-pressed="${QK(k)}"><span class="ico">${ic(k === 'usl' ? 'zap' : k === 'kp' ? 'calc' : 'eye', 18)}</span><span class="tt"><b>${t}</b><small>${d}</small></span><span class="switch${QK(k) ? ' on' : ''}"></span></button>`).join('')}</div><p class="small muted" style="margin:0;font-weight:600">All off unless you switch them on. Nothing else on your screens changes.</p></section>
   <section class="sec"><div class="sec-h"><h2>Security</h2></div><div class="card rows"><button class="rowi" data-act="toggleBal"><span class="ico">${ic(S.settings.hideBal ? 'eyeOff' : 'eye', 18)}</span><span class="tt"><b>Hide balances</b><small>Net worth and account balances show as ••••</small></span><span class="switch${S.settings.hideBal ? ' on' : ''}"></span></button>${row('pinSheet', 'lock', 'App lock', S.settings.pin ? (S.settings.bioId ? 'On · fingerprint or PIN' : 'On · PIN needed to open Hisaab') : 'Off')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Theme</h2></div><div class="themes">${THEMES.map(t => `<button class="theme-sw${S.settings.theme === t.id ? ' on' : ''}" data-act="theme" data-v="${t.id}" style="--sw-a:${t.a}"><i style="background:${t.bg}"></i>${t.name}</button>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Logo colour</h2></div><div class="logo-pick">${LOGO_COLORS.map(c => `<button class="lp${logoColor() === c[0] ? ' on' : ''}" data-act="logoPick" data-v="${c[0]}" aria-label="${c[1]} logo" aria-pressed="${logoColor() === c[0]}">${logoSVG(c[0], 'lp-svg')}<span>${c[1]}</span></button>`).join('')}</div>
@@ -2453,7 +2567,7 @@ async function saveTx(again) {
   } else {
     const nt = { id: uid(), ...base, amount: amt, date: f.date, time: f.time, notes: f.notes.trim(), receipt: receiptId || null, smsRef: f.smsRef || null, createdAt: Date.now() };
     S.txns.push(nt);
-    msg = `${f.type[0].toUpperCase() + f.type.slice(1)} of ${money(amt)} saved`;
+    msg = f.tapLabel ? `${f.tapLabel} ${money(amt)} saved · ${accById(f.accountId)?.name || ''}` : `${f.type[0].toUpperCase() + f.type.slice(1)} of ${money(amt)} saved`;
     const bl = f.billId ? S.bills.find(x => x.id === f.billId && !x.done) : null;
     if (bl) { payBillRecord(bl, nt); msg += `. ${bl.name} marked paid${bl.done ? '' : `, next due ${fmtShort(bl.nextDue)}`}`; }
     else if (f.repOn) { const rb = madeRep = makeRepeatBill(f, nt, amt); msg += `. ${repMsg(rb)}`; }
@@ -4578,7 +4692,7 @@ function panelHTML() {
   if (P === 'cat') {
     title = 'Category'; tools = `<button class="link small" data-act="categoriesSheet">Edit</button>`;
     const cats = S.categories.filter(c => c.type === f.type && !c.archived), view = catById(f.catView) || catById(f.catId);
-    body = `<div class="tp-cat"><div class="tp-cats">${cats.map(c => `<button class="${view && view.id === c.id ? 'on' : ''}" data-act="tfCatPick" data-id="${c.id}"><span class="em">${esc(c.icon)}</span><span class="nm">${esc(c.name)}</span></button>`).join('')}</div>
+    body = sugChipsHTML(f) + `<div class="tp-cat"><div class="tp-cats">${cats.map(c => `<button class="${view && view.id === c.id ? 'on' : ''}" data-act="tfCatPick" data-id="${c.id}"><span class="em">${esc(c.icon)}</span><span class="nm">${esc(c.name)}</span></button>`).join('')}</div>
       <div class="tp-subs">${view ? `<p class="tp-cap">${esc(view.name)}</p><div class="chips">${view.subs.map(s => `<button class="chip${f.catId === view.id && f.subId === s.id ? ' on' : ''}" data-act="tfSubPick" data-id="${s.id}">${esc(s.name)}</button>`).join('')}` +
         (f.addingSub ? `</div><div class="tp-addsub"><input type="text" id="newSubName" placeholder="New sub-category" aria-label="New sub-category name"><button class="btn sm primary" data-act="tfAddSub">Add</button></div>` : `<button class="chip add" data-act="tfNewSub">${ic('plus', 14)} New</button></div>`) : '<p class="tp-cap">Pick a category</p>'}</div></div>`;
   } else if (P === 'acc' || P === 'to') {
@@ -4589,7 +4703,8 @@ function panelHTML() {
     title = 'Amount'; tools = `<button class="chip sm" data-act="tfCur" aria-label="Change currency">${esc(curSym(f.cur).trim())} ${esc(f.cur)} ${ic('chevR', 13)}</button>`;
     const K = (v, label = v, cls = '') => `<button type="button" class="${cls}" data-act="kp" data-v="${v}" aria-label="${KP_LABEL[v] || v}">${label}</button>`;
     body = `<div class="tp-ops">${K('+', '+')}${K('-', '−')}${K('*', '×')}${K('/', '÷')}${K('=', '=')}</div>
-      <div class="tp-kp">${K('7')}${K('8')}${K('9')}${K('del', ic('del', 22), 'fn')}${K('4')}${K('5')}${K('6')}${K('C', 'C', 'fn')}${K('1')}${K('2')}${K('3')}<button type="button" class="done" data-act="kp" data-v="done" aria-label="Done">${ic('check', 22)}<span>Done</span></button>${K('00')}${K('0')}${K('.', '.')}</div>`;
+      <div class="tp-kp">${K('7')}${K('8')}${K('9')}${K('del', ic('del', 22), 'fn')}${K('4')}${K('5')}${K('6')}${K('C', 'C', 'fn')}${K('1')}${K('2')}${K('3')}${QK('kp') && !f.id && (f.type === 'transfer' ? f.toAccountId : f.catId) ? `<button type="button" class="done save" data-act="saveTx" aria-label="Save">${ic('check', 22)}<span>Save</span></button>` : `<button type="button" class="done" data-act="kp" data-v="done" aria-label="Done">${ic('check', 22)}<span>Done</span></button>`}${K('00')}${K('0')}${K('.', '.')}</div>`;
+    body = sugChipsHTML(f) + accQuickHTML(f) + body;
   } else if (P === 'photo') {
     title = 'Bill photo';
     body = `<div class="tp-list"><button data-act="tfCamera">${ic('camera', 20)} Take a photo</button><button data-act="tfGallery">${ic('image', 20)} Choose from gallery</button>${f.receiptUrl ? `<button data-act="viewReceipt">${ic('eye', 20)} View the photo</button><button data-act="tfRemoveReceipt">${ic('trash', 20)} Remove the photo</button>` : ''}</div>`;
@@ -5495,7 +5610,7 @@ function openLoan(srcId) { const src = loanSources(); const s = src.find(x => x.
 const refreshLoan = () => { const s = sheets.find(x => x.wrap._kind === 'loan'); if (!s) return; const out = $('#lpOut', s.wrap); if (!out) return setSheet(s.wrap, loanHTML()); const tmp = document.createElement('div'); tmp.innerHTML = loanHTML(); out.innerHTML = $('#lpOut', tmp).innerHTML; };
 
 /* ---------------- customise Home ---------------- */
-const HOME_SECTIONS = [['big', 'Spent today and this month', true], ['avg', 'Daily average', true], ['attention', 'Bills to pay and alerts', true], ['review', 'Last month in review', true], ['days', 'Today', true], ['quick', 'Type or say box', true],
+const HOME_SECTIONS = [['big', 'Spent today and this month', true], ['avg', 'Daily average', true], ['attention', 'Bills to pay and alerts', true], ['review', 'Last month in review', true], ['usuals', 'Tap to add (your usuals for this time)', true], ['days', 'Today', true], ['quick', 'Type or say box', true],
   ['actions', 'Shortcuts', false], ['quickadd', 'Quick add', false], ['accounts', 'Accounts', false], ['month', 'This month (card)', false], ['networth', 'Net worth', false], ['week', 'Last 7 days', false], ['goals', 'Goals', false], ['emis', 'Running EMIs', false], ['lend', 'Lend & borrow', false],
   ['due', 'Due soon (full list)', false], ['spikes', 'Spending alerts (full)', false], ['budgetalerts', 'Budget alerts (full)', false], ['warranty', 'Warranties ending soon', false], ['subs', 'Subscriptions', false], ['nwtrend', 'Net worth over time', false]];
 const HOME_V = 4;
@@ -5981,7 +6096,7 @@ const A = {
   tfPanelClose: () => setPanel(null),
   tfCatPick: b => { const c = catById(b.dataset.id); TF.catView = c.id; if (TF.catId !== c.id) { TF.catId = c.id; TF.subId = ''; } if (!c.subs.length) return afterPick(); refreshTx(); },
   tfSubPick: b => { TF.catId = TF.catView || TF.catId; TF.subId = b.dataset.id; afterPick(); },
-  tfAccPick: b => { if (TF.panel === 'to') TF.toAccountId = b.dataset.id; else { TF.accountId = b.dataset.id; if (TF.toAccountId === TF.accountId) TF.toAccountId = ''; } afterPick(); },
+  tfAccPick: b => { if (TF) TF.accPicked = true; if (TF.panel === 'to') TF.toAccountId = b.dataset.id; else { TF.accountId = b.dataset.id; if (TF.toAccountId === TF.accountId) TF.toAccountId = ''; } afterPick(); },
   tfCalc: () => { TF.calc = !TF.calc; refreshTx(); },
   curQuick: b => { const c = b.dataset.v; if (c === TF.cur) return; TF.cur = c; TF.fxRate = 0; TF.fxDate = ''; TF.fxManual = false; if (c !== 'INR') { const a = accById(TF.accountId); TF.fxFeeOn = !!a && (a.type === 'credit' || a.type === 'bank'); } refreshTx(); loadRate(); },
   favSheet: () => { const w = openSheet(favHTML()); w._kind = 'fav'; },
@@ -6054,6 +6169,7 @@ const A = {
   toggleAutoFile: async () => { S.settings.autoFile = !S.settings.autoFile; save(); refreshBackupSheet(); toast(S.settings.autoFile ? 'A safety copy will be saved to Downloads once a day' : 'Daily safety copy turned off'); },
   fold: b => { const k = b.dataset.v, F = S.settings.folded ||= {}; if (F[k]) delete F[k]; else F[k] = 1; save(); b.closest('.sec').classList.toggle('folded', !!F[k]); b.setAttribute('aria-expanded', F[k] ? 'false' : 'true'); },
   openMini: () => openMini(),
+  qkToggle: b => { const k = b.dataset.v, q = S.settings.qk ||= {}; q[k] = !q[k]; save(); render(); toast(q[k] ? 'Switched on' : 'Switched off', 1400); },
   toggleBal: () => { S.settings.hideBal = !S.settings.hideBal; save(); render(); toast(S.settings.hideBal ? 'Balances hidden. Tap the eye to show them.' : 'Balances shown'); },
   spikeHide: b => { (S.settings.spikeHidden ||= {})[b.dataset.v] = 1; save(); render(); },
   quickAdd: b => { const t = S.txns.find(x => x.id === b.dataset.id); if (!t) return;
@@ -6091,7 +6207,12 @@ const A = {
   googleSignOut: async () => { if (!(await confirmBox('Sign out of Google? Your data stays on this device. Backups already in your Drive stay there.', 'Sign out', false))) return; PROF.account = null; PROF.pending = false; clearTimeout(cloudTimer); driveToken = ''; await saveProf(); refreshAccount(); render(); toast('Signed out'); },
   cloudNow: async () => { if (!PROF.account) return googleSignIn(); try { await getDriveToken(); } catch (e) { return toast(e.message === DRIVE_TICK_MSG ? e.message : 'Google sign-in did not finish. ' + e.message, 9000); } cloudSave(true); },
   logoPick: b => { try { localStorage.setItem('hisaab-logo', b.dataset.v); } catch (e) {} setFavicon(); render(); toast(`${LOGO_COLORS.find(c => c[0] === b.dataset.v)[1]} logo`, 1500); },
-  qeGo: () => { const el = $('#qeIn'); const v = el ? el.value : ''; qeOpen(v); if (el && v.trim()) el.value = ''; },
+  qeGo: () => { const el = $('#qeIn'); const v = el ? el.value : ''; qeOpen(v); if (el && v.trim()) el.value = ''; const pv = $('#qePrev'); if (pv) { pv.hidden = true; pv.innerHTML = ''; } },
+  uslTap: b => { if (b._lp) { b._lp = false; return; } const x = USL[+b.dataset.i]; if (x) uslSave(x); },
+  uslSheet: () => { const w = openSheet(uslSheetHTML(), { cls: 'tall' }); w._kind = 'usl'; },
+  uslHide: b => { const k = b.dataset.k, h = S.settings.uslHide ||= {}; if (h[k]) delete h[k]; else h[k] = 1; save(); const s0 = sheets.find(x => x.wrap._kind === 'usl'); if (s0) setSheet(s0.wrap, uslSheetHTML()); render(); },
+  tfSug: b => { const L = smartUsuals(TF.type, { byCat: true, limit: 5, all: true }), x = L[+b.dataset.i]; if (!x) return; TF.catId = x.last.catId; TF.subId = x.last.subId || ''; if (!TF.accPicked && x.acc) TF.accountId = x.acc; if (TF.panel === 'cat') afterPick(); else refreshTx(); },
+  tfAccQuick: b => { TF.accountId = b.dataset.id; TF.accPicked = true; refreshTx(); },
   qeMic: () => qeListen(),
   qeEdit: b => { const i = +b.dataset.i, p = QE_LIST[i]; if (p) qeForm(p, i); },
   qeDrop: b => { QE_LIST.splice(+b.dataset.i, 1); refreshQeList(); },
