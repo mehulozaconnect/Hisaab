@@ -1353,7 +1353,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.7.0';
+const APP_VERSION = '3.7.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1852,7 +1852,7 @@ function smartUsuals(type = 'expense', opt = {}) {
     const dh = h === null ? 3 : Math.min(Math.abs(h - hr), 24 - Math.abs(h - hr)), tw = Math.exp(-(dh * dh) / (2 * 1.4 * 1.4)), dw = d === dow ? 1.3 : wk(d) === wk(dow) ? 1 : .7;
     x.s += Math.exp(-age / 50) * (.12 + tw) * dw;
   }
-  const L = Object.values(M).filter(x => x.days.size >= 2 && !hide[x.key] && catById(x.last.catId));
+  const L = Object.values(M).filter(x => { const c = catById(x.last.catId); if (x.days.size < 2 || hide[x.key] || !c) return false; if (opt.items && (SPIKE_SKIP.test(c.name) || (c.subs.length && !x.last.subId))) return false; return true; });
   for (const x of L) {
     x.s *= Math.min(3, Math.max(.12, (x.dows[dow] + .5) / (x.n / 7 + .5))); // fits this day of the week? (groceries on Saturday, office auto on weekdays)
     if (x.today >= Math.max(1, Math.round(x.n / x.days.size))) x.s *= .12; // already logged as often as usual today
@@ -1867,19 +1867,19 @@ function smartUsuals(type = 'expense', opt = {}) {
 const QK = k => true; // quick-entry helpers, new Home and one-screen entry are now always on
 let USL = [];
 function usualsHTML() {
-  if (!QK('usl')) { USL = []; return ''; } USL = smartUsuals('expense', { limit: 6 }); if (USL.length < 2) return '';
+  if (!QK('usl')) { USL = []; return ''; } USL = smartUsuals('expense', { limit: 8, byCat: true, items: true }).slice(0, 6); if (USL.length < 2) return '';
   const now = new Date(), part = dayPart(now.getHours() + now.getMinutes() / 60), wkEnd = now.getDay() === 0 || now.getDay() === 6;
   return `<section class="usl-sec"><div class="usl-h"><h2>Tap to add</h2><button class="link small" data-act="uslSheet">${wkEnd ? DOW_L[now.getDay()] : 'Usual'} ${part} picks ${ic('chevR', 13)}</button></div>
     <div class="usl-row">${USL.map((x, i) => `<button class="usl" data-act="uslTap" data-i="${i}" aria-label="Add ${esc(x.name)} ${rupees(x.amount)}"><span class="u-r">${catIcon(x.c)}<b class="u-a num">${rupees(x.amount)}</b></span><b class="u-n">${esc(x.name)}</b><small class="u-s">${esc(x.why.replace('around ', '~'))} · ${esc(accById(x.acc)?.name || '')}</small></button>`).join('')}</div>
 </section>`;
 }
-function uslForm(x, extra = {}) { return newForm('expense', Object.assign({ amountStr: String(x.amount), accountId: x.acc, catId: x.last.catId, subId: x.last.subId || '', payee: x.last.payee || '', taxTag: x.last.taxTag || '' }, extra)); }
+function uslForm(x, extra = {}) { return newForm('expense', Object.assign({ amountStr: String(x.amount), accountId: x.acc, catId: x.last.catId, subId: x.last.subId || '', payee: '', taxTag: x.last.taxTag || '' }, extra)); }
 async function uslSave(x) {
   const f = uslForm(x); f.panel = null; f.tapLabel = x.name; TF = f; const n0 = S.txns.length;
   try { await saveTx(); } finally { if (S.txns.length === n0 && TF === f) openTx(f); else if (!TFw) TF = null; }
 }
 function uslSheetHTML() {
-  const all = smartUsuals('expense', { limit: 14, all: true }), hide = S.settings.uslHide || {};
+  const all = smartUsuals('expense', { limit: 20, all: true, byCat: true, items: true }), hide = S.settings.uslHide || {};
   return head('Tap-to-add picks') + `<div class="sh-body"><p class="small muted" style="margin:0;font-weight:600">Hisaab looks at the last 4 months: what you log, at what time and on which day. Things you usually log around now, or on this day of the week, come first. Something you have already logged today drops down.</p>
     ${all.length ? `<div class="card rows">${all.map(x => `<div class="rowi">${catIcon(x.c, true)}<span class="tt"><b>${esc(x.name)} · ${rupees(x.amount)}</b><small>${esc(accById(x.acc)?.name || '')} · ${esc(x.why)} · ${x.n} times</small></span><button class="chip sm${hide[x.key] ? '' : ' on'}" data-act="uslHide" data-k="${esc(x.key)}">${hide[x.key] ? 'Hidden' : 'Shown'}</button></div>`).join('')}</div>` : '<div class="card empty"><b>Nothing yet</b><span>Once you log the same thing a couple of times, it shows up here.</span></div>'}</div>`;
 }

@@ -21,6 +21,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.7.1
+- Tap to add now suggests items (your sub-categories, e.g. Milk, Fruits, Vegetables, Tea), not shops or apps (Blinkit, a chemist). Ranked by the time and weekday you usually log them in past entries. EMIs and investments are left out. One tap saves the item with its usual amount and account, without a shop name.
+
 ## 3.7.0
 - New Home, one-screen entry, Tap to add, keypad picks and typing preview are now always on. The Quick entry switches and Customise Home are removed from More.
 - One-screen entry: after picking a sub-category the page glides back up to the amount; tapping Change glides down to the list. Your chosen sub-category always stays visible in the list.
