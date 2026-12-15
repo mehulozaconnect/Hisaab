@@ -1345,6 +1345,14 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .h2-hl b{color:var(--ink);font-weight:800}
 .h2-hl small{font-size:11.5px;font-weight:600}
 .h2-hl.ok b{color:var(--income)}.h2-hl.bad b{color:var(--expense)}.h2-hl.mid b{color:var(--warn)}
+
+.h2-tr{display:grid;gap:8px}
+.h2-trend{width:100%;height:auto;display:block}
+.h2-sts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.h2-st{background:var(--surface-2);border-radius:12px;padding:7px 8px;display:grid;gap:1px;min-width:0}
+.h2-st small{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.h2-st b{font:800 14px var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2-st.ok b{color:var(--income)}.h2-st.bad b{color:var(--expense)}.h2-st.mid b{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -1363,7 +1371,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.7.2';
+const APP_VERSION = '3.8.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1945,27 +1953,45 @@ function home2HTML(td, hb) {
   const usual = (() => { let s0 = 0, n = 0; for (let i = 1; i <= 3; i++) { const m = shiftMonth(mk, -i), v = rangeTotals(m + '-01', monthEnd(m)).exp; if (v > 0) { s0 += v; n++; } } return n ? s0 / n : 0; })();
   const tgt = bud || usual, mp = tgt ? Math.min(100, mt.exp / tgt * 100) : 0, pace = dayN / dim * 100;
   const refLine = ref > 0 ? `<span class="h2-ref" style="bottom:${(18 + Math.min(1, ref / wmax) * 46).toFixed(1)}px"><em>${plan ? 'allowance' : 'usual'} ${R(ref)}/day</em></span>` : '';
-  // money health: where the month is heading
-  const daysLeft = dim - dayN, evM = everyday(mk + '-01', td, L).total, paceD = dayN ? evM / dayN : 0, perDay = plan ? (paceD * .6 + ref * .4) : paceD;
+  // money health: where the month is heading (day-to-day spending compared like with like; bills and EMIs counted separately)
+  const daysLeft = dim - dayN, evM = everyday(mk + '-01', td, L).total, paceD = dayN ? evM / dayN : 0;
+  const perDay = plan && dayN < 7 ? (paceD * dayN + ref * (7 - dayN)) / 7 : paceD;
+  const evProj = Math.round(evM + perDay * daysLeft);
+  const avg3 = key => { let s0 = 0, n = 0; for (let i = 1; i <= 3; i++) { const m = shiftMonth(mk, -i), v = key === 'ev' ? everyday(m + '-01', monthEnd(m), L).total : rangeTotals(m + '-01', monthEnd(m))[key]; if (v > 0) { s0 += v; n++; } } return n ? s0 / n : 0; };
+  const evTgt = plan ? sbFlex() : avg3('ev');
   const sched = S.txns.filter(x => x.type === 'expense' && x.date > td && x.date <= monthEnd(mk)).reduce((a, x) => a + x.amount, 0) + dueItems(td).filter(x => x.kind === 'bill' && x.type !== 'income' && x.due > td && x.due <= monthEnd(mk) && !S.txns.some(y => y.billId === x.id && y.date > td)).reduce((a, x) => a + (x.amount || 0), 0);
-  const proj = Math.round(mt.exp + perDay * daysLeft + sched);
-  const inc0 = (() => { if (mt.inc > 0) return mt.inc; let s0 = 0, n = 0; for (let i = 1; i <= 3; i++) { const m = shiftMonth(mk, -i), v = rangeTotals(m + '-01', monthEnd(m)).inc; if (v > 0) { s0 += v; n++; } } return n ? s0 / n : 0; })();
-  const tg0 = S.categories.filter(c => c.type === 'expense' && c.budget > 0).reduce((s1, c) => s1 + c.budget, 0) || (() => { let s0 = 0, n = 0; for (let i = 1; i <= 3; i++) { const m = shiftMonth(mk, -i), v = rangeTotals(m + '-01', monthEnd(m)).exp; if (v > 0) { s0 += v; n++; } } return n ? s0 / n : 0; })();
+  const allProj = Math.round(mt.exp + perDay * daysLeft + sched), inc0 = Math.max(mt.inc, avg3('inc'));
   const hl = [];
-  if (daysLeft > 0 && (mt.exp > 0 || paceD > 0)) { const d = tg0 ? tg0 - proj : null; hl.push(`<div class="h2-hl ${d === null ? '' : d >= 0 ? 'ok' : 'bad'}"><span>📈</span><span>Month-end forecast <b>${R(proj)}</b>${d === null ? '' : ` · <b>${R(Math.abs(d))} ${d >= 0 ? 'under' : 'over'}</b> ${S.categories.some(c => c.type === 'expense' && c.budget > 0) ? 'budget' : 'your usual month'}`}${sched >= 1 ? ` <small>(incl. ${R(sched)} bills and EMIs still due)</small>` : ''}</span></div>`); }
-  if (inc0 > 0 && daysLeft >= 0) { const keep = inc0 - proj, kp = Math.round(keep / inc0 * 100); hl.push(`<div class="h2-hl ${kp >= 20 ? 'ok' : kp >= 0 ? 'mid' : 'bad'}"><span>🏦</span><span>${keep >= 0 ? `You'd save about <b>${R(keep)}</b> (${kp}% of income)${kp < 20 ? ' · aim for 20%' : ''}` : `Spending would beat income by <b>${R(-keep)}</b>`}</span></div>`); }
+  if (daysLeft > 0 && evM > 0) { const d = evTgt ? evTgt - evProj : null; hl.push(`<div class="h2-hl ${d === null ? '' : d >= 0 ? 'ok' : 'bad'}"><span>📈</span><span>Day-to-day spending heading for <b>${R(evProj)}</b> this month${d === null ? '' : ` · <b>${R(Math.abs(d))} ${d >= 0 ? 'under' : 'over'}</b> ${plan ? 'your plan' : 'your usual'}`}</span></div>`); }
+  if (inc0 > 0) { const keep = inc0 - allProj, kp = Math.round(keep / inc0 * 100); hl.push(`<div class="h2-hl ${kp >= 20 ? 'ok' : kp >= 0 ? 'mid' : 'bad'}"><span>🏦</span><span>${keep >= 0 ? `You'd save about <b>${R(keep)}</b> (${kp}% of income)${kp < 20 ? ' · aim for 20%' : ''}` : `This month's spending would beat income by <b>${R(-keep)}</b>`}${sched >= 1 ? ` <small>(counts ${R(sched)} bills and EMIs still due)</small>` : ''}</span></div>`); }
   if (ref > 0) { const wkSpent = Object.values(wk).reduce((a, v) => a + v, 0), wdays = daysBetween(ws, td) + 1, avgW = wkSpent / wdays, dd = Math.round((avgW / ref - 1) * 100); hl.push(`<div class="h2-hl ${dd <= 0 ? 'ok' : dd <= 15 ? 'mid' : 'bad'}"><span>📅</span><span>This week <b>${R(avgW)}/day</b> · ${dd <= 0 ? `${-dd}% under` : `${dd}% over`} ${plan ? 'allowance' : 'your usual'}${dd > 15 && daysLeft > 0 ? ` · keep the next days under ${R(Math.max(0, ref * .8))}` : ''}</span></div>`); }
-  const healthHTML = hl.length ? `<div class="h2-health">${hl.join('')}</div>` : '';
+  // month trend: cumulative day-to-day spending vs plan pace, with forecast to month-end
+  const healthHTML = (() => { if (!evM && !evTgt) return '';
+    const by = everyday(mk + '-01', td, L).by, W = 320, H = 118, pl = 6, pr = 6, pt = 14, pb = 16, ymax = Math.max(evTgt, evProj, evM, 1) * 1.08;
+    const X = d => pl + (d - 1) / Math.max(1, dim - 1) * (W - pl - pr), Y = v => pt + (1 - v / ymax) * (H - pt - pb);
+    let cum = 0, pts = []; for (let i = 1; i <= dayN; i++) { cum += by[`${mk}-${pad(i)}`] || 0; pts.push([X(i), Y(cum)]); }
+    const over = evTgt && cum > evTgt * dayN / dim * 1.05, col = over ? 'var(--expense)' : 'var(--accent)', last = pts[pts.length - 1] || [X(1), Y(0)];
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const area = `${line} L${last[0].toFixed(1)} ${Y(0).toFixed(1)} L${X(1).toFixed(1)} ${Y(0).toFixed(1)} Z`;
+    const fEnd = [X(dim), Y(evProj)], fOver = evTgt && evProj > evTgt;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" class="h2-trend" role="img" aria-label="Day-to-day spending this month ${R(cum)}, heading for ${R(evProj)}${evTgt ? ', plan ' + R(evTgt) : ''}">
+      <line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>
+      ${evTgt ? `<line x1="${X(1)}" y1="${Y(0)}" x2="${X(dim)}" y2="${Y(evTgt)}" stroke="var(--muted)" stroke-opacity=".45" stroke-dasharray="3 4"/><line x1="${pl}" x2="${W - pr}" y1="${Y(evTgt)}" y2="${Y(evTgt)}" stroke="var(--muted)" stroke-opacity=".35"/><text x="${pl}" y="${Y(evTgt) - 4}" font-size="9.5" font-weight="800" fill="var(--muted)">PLAN</text>` : ''}
+      <path d="${area}" fill="${col}" fill-opacity=".14"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      ${daysLeft > 0 ? `<line x1="${last[0].toFixed(1)}" y1="${last[1].toFixed(1)}" x2="${fEnd[0].toFixed(1)}" y2="${fEnd[1].toFixed(1)}" stroke="${fOver ? 'var(--expense)' : 'var(--income)'}" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="${fEnd[0].toFixed(1)}" cy="${fEnd[1].toFixed(1)}" r="4" fill="none" stroke="${fOver ? 'var(--expense)' : 'var(--income)'}" stroke-width="2"/>` : ''}
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>
+      <text x="${X(1)}" y="${H - 3}" font-size="9.5" font-weight="700" fill="var(--muted)">1 ${MON[+mk.slice(5) - 1]}</text><text x="${last[0].toFixed(1)}" y="${H - 3}" font-size="9.5" font-weight="800" fill="var(--ink)" text-anchor="middle">Today</text><text x="${X(dim)}" y="${H - 3}" font-size="9.5" font-weight="700" fill="var(--muted)" text-anchor="end">${dim}</text></svg>`;
+    const kp = inc0 > 0 ? Math.round((inc0 - allProj) / inc0 * 100) : null;
+    const st = (k, v, cls = '') => `<div class="h2-st ${cls}"><small>${k}</small><b class="num">${v}</b></div>`;
+    return `<div class="h2-tr">${svg}<div class="h2-sts">${st('Spent', R(cum))}${daysLeft > 0 ? st('Forecast', R(evProj), fOver ? 'bad' : 'ok') : ''}${evTgt ? st(plan ? 'Plan' : 'Usual', R(evTgt)) : ''}${kp !== null ? st('Saving', kp + '%', kp >= 20 ? 'ok' : kp >= 0 ? 'mid' : 'bad') : ''}</div></div>`; })();
   let h = `<section class="h2-hero"><div class="h2-top"><div><button class="h2-k" data-act="toggleBal">Spent today ${ic(hb ? 'eye' : 'eyeOff', 14)}</button><div class="h2-v num">${hb ? '₹ ••••' : rupees(Math.round(ev))}</div>
     <div class="h2-s">${ref > 0 ? (left >= 0 ? `<b class="ok">${R(left)} left</b> for today` : `<b class="bad">${R(-left)} over</b> today's ${plan ? 'allowance' : 'usual'}`) : `${MONTHS[+mk.slice(5) - 1]}: ${R(mt.exp)}`}${t0.exp - ev >= 1 ? `<span class="h2-x">+ ${R(t0.exp - ev)} EMI, bills or savings today, kept out of this number</span>` : ''}</div></div>${ring}</div>
-    <div class="h2-bars">${bars}${refLine}</div>${healthHTML}
-    ${tgt ? `<button class="h2-month" data-act="tab" data-v="${bud ? 'budgets' : 'stats'}"><span>${MONTHS[+mk.slice(5) - 1]} so far</span><b class="num">${R(mt.exp)} <small>of ${R(tgt)} ${bud ? 'budget' : 'usual'}</small></b></button><div class="h2-mbar"><i style="width:${mp.toFixed(1)}%"></i><u style="left:${pace.toFixed(1)}%"></u></div>` : ''}</section>`;
+    ${healthHTML}
+  </section>`;
   // three small cards
   const due = dueItems(td).filter(x => x.type !== 'income' && x.days <= 10)[0], cards = [];
   if (a.week || a.last) cards.push(`<button class="h2-pc" data-act="avgSheet"><small>Daily average</small><b class="num">${R(a.week)}</b><span class="${a.pct > 0 ? 'up' : 'dn'}">${a.pct === null ? 'this week' : `${a.pct > 0 ? '▲' : '▼'} ${Math.abs(a.pct)}% vs ${a.cmp === 'tm' ? 'this month' : MON[+a.lm.slice(5) - 1]}`}</span></button>`);
   if (due) cards.push(`<button class="h2-pc warn" data-act="attnSheet"><small>${due.days < 0 ? 'Overdue' : 'Bill due'}</small><b class="num">${R(due.amount)}</b><span>${esc(due.name)} · ${due.days < 0 ? `${-due.days}d late` : due.days === 0 ? 'today' : `in ${due.days} day${due.days > 1 ? 's' : ''}`}</span></button>`);
-  if (mt.inc > 0) cards.push(`<button class="h2-pc" data-act="tab" data-v="stats"><small>Kept</small><b class="num">${Math.max(0, Math.round((mt.inc - mt.exp) / mt.inc * 100))}%</b><span>of income this month</span></button>`);
-  else cards.push(`<button class="h2-pc" data-act="tab" data-v="stats"><small>Earned</small><b class="num">${R(mt.inc)}</b><span>this month</span></button>`);
   h += `<div class="h2-pulse">${cards.join('')}</div>`;
   // one alert or tip
   const strip = homeStripHTML(td);

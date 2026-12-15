@@ -23,6 +23,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.8.0
+- Home summary card: the week bars and text lines are replaced by a month trend chart — your day-to-day spending building up through the month (solid), where it is heading by month-end (dotted), and your plan or usual month as the line to stay under. Under it, four numbers: Spent, Forecast, Plan/Usual, Saving %. Forecast and Saving turn red/orange when off track.
+- The forecast compares day-to-day spending with your day-to-day plan; Saving uses your usual income when this month's salary isn't in yet. The separate "Kept" card is removed.
+
 ## 3.7.2
 - Removed Tap to add from Home.
 - Home summary card now has a dashed line on the week bars for your daily allowance (or usual day), and three money-health lines under it: month-end forecast against budget (including bills and EMIs still due), how much of your income you'd save, and this week's daily pace against your allowance with a target for the coming days when you're over.
