@@ -18,6 +18,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.6.2
+- One-screen entry: accounts, categories and sub-categories now wrap onto lines, so everything is visible without sliding sideways. After you pick a category, the list folds to just that one (with Change) and its sub-categories show right below. Slightly smaller keypad so "Paid to" stays visible.
+
 ## 3.6.1 — One-screen entry
 - Replaces the sentence-style screen (same switch: More › Quick entry › One-screen entry).
 - Date and time on top; Expense / Income / Transfer; account chips; big amount; category chips (your usual ones first); sub-category chips; optional Paid to; keypad always visible; one Add button. No pop-up panels.
