@@ -1332,6 +1332,9 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .one-row .xtra{display:none}
 .one-l span{font-weight:600;text-transform:none;letter-spacing:0}
 .one-find{flex:1 0 100%;height:40px!important;min-height:0!important;border-radius:12px!important;padding:0 12px!important;font-size:14px!important;margin-bottom:2px}
+
+.one-subs,.one-cats{animation:oneIn .2s ease-out}
+@keyframes oneIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1350,7 +1353,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.6.3';
+const APP_VERSION = '3.7.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1861,7 +1864,7 @@ function smartUsuals(type = 'expense', opt = {}) {
   }
   return L.sort((a, b) => b.s - a.s).slice(0, opt.limit || 6);
 }
-const QK = k => !!(S.settings.qk || {})[k]; // optional quick-entry helpers, each off until switched on in More
+const QK = k => true; // quick-entry helpers, new Home and one-screen entry are now always on
 let USL = [];
 function usualsHTML() {
   if (!QK('usl')) { USL = []; return ''; } USL = smartUsuals('expense', { limit: 6 }); if (USL.length < 2) return '';
@@ -1898,6 +1901,10 @@ function qePrevHTML(v) {
 // type to find a sub-category on the one-screen entry
 document.addEventListener('input', e => { if (!e.target.classList?.contains('one-find')) return; const q = e.target.value.trim().toLowerCase(), row = e.target.closest('.one-row');
   row.querySelectorAll('button[data-nm]').forEach(b => { b.style.display = q ? (b.dataset.nm.includes(q) ? 'inline-flex' : 'none') : ''; }); const m = row.querySelector('.one-moresub'); if (m) m.style.display = q ? 'none' : ''; });
+
+// one-screen entry: glide the page after a pick — up to the amount once chosen, down to the list when it opens again
+function oneGlide(to) { requestAnimationFrame(() => { const b = TFw && $('.sh-body', TFw); if (!b) return; if (to === 'top') return b.scrollTo({ top: 0, behavior: 'smooth' });
+  const el = $(to, TFw); if (!el) return; const lab = el.previousElementSibling || el; b.scrollTo({ top: Math.max(0, lab.offsetTop - b.offsetTop - 8), behavior: 'smooth' }); }); }
 let qpT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'qeIn') return; clearTimeout(qpT); qpT = setTimeout(() => { const el = $('#qePrev'), v = $('#qeIn')?.value || ''; if (!el) return; let h = ''; if (!QK('prev')) { el.hidden = true; return; } try { h = qePrevHTML(v); } catch (er) { h = ''; } el.innerHTML = h; el.hidden = !h; }, 160); });
 function sugChipsHTML(f) {
@@ -2582,9 +2589,7 @@ function viewMore() {
     ${row('backupSheet', 'cloud', 'Backup & restore', lb)}
     ${row('exportSheet', 'sheet', 'Export to Excel', 'Pick dates, get an .xlsx file')}
     ${row('cashCheck', 'wallet', 'Cash check', 'Match Hisaab with the cash in your wallet')}
-    ${row('homeEdit', 'edit', 'Customise Home', 'Choose and order what Home shows')}
   </div></section>
-  <section class="sec"><div class="sec-h"><h2>Quick entry</h2></div><div class="card rows">${[['usl', 'Tap to add on Home', 'One small row of what you usually log at this time and day. Tap to save, hold to change the amount'], ['kp', 'Usual picks on the keypad', 'Category and account shortcuts above the number keys, and a Save key once a category is picked'], ['prev', 'Preview while typing', 'Shows how a one-line entry will be saved before you press go'], ['sent', 'One-screen entry', 'Account, amount, category, sub-category and keypad on one page. No pop-ups, one Save button'], ['home2', 'New Home layout', 'Today with a ring for your daily allowance, this week, the month against plan, the next bill, and the next 7 days']].map(([k, t, d]) => `<button class="rowi" data-act="qkToggle" data-v="${k}" aria-pressed="${QK(k)}"><span class="ico">${ic(k === 'usl' ? 'zap' : k === 'kp' ? 'calc' : k === 'sent' ? 'edit' : k === 'home2' ? 'grid' : 'eye', 18)}</span><span class="tt"><b>${t}</b><small>${d}</small></span><span class="switch${QK(k) ? ' on' : ''}"></span></button>`).join('')}</div><p class="small muted" style="margin:0;font-weight:600">All off unless you switch them on. Nothing else on your screens changes.</p></section>
   <section class="sec"><div class="sec-h"><h2>Security</h2></div><div class="card rows"><button class="rowi" data-act="toggleBal"><span class="ico">${ic(S.settings.hideBal ? 'eyeOff' : 'eye', 18)}</span><span class="tt"><b>Hide balances</b><small>Net worth and account balances show as ••••</small></span><span class="switch${S.settings.hideBal ? ' on' : ''}"></span></button>${row('pinSheet', 'lock', 'App lock', S.settings.pin ? (S.settings.bioId ? 'On · fingerprint or PIN' : 'On · PIN needed to open Hisaab') : 'Off')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Theme</h2></div><div class="themes">${THEMES.map(t => `<button class="theme-sw${S.settings.theme === t.id ? ' on' : ''}" data-act="theme" data-v="${t.id}" style="--sw-a:${t.a}"><i style="background:${t.bg}"></i>${t.name}</button>`).join('')}</div></section>
   <section class="sec"><div class="sec-h"><h2>Logo colour</h2></div><div class="logo-pick">${LOGO_COLORS.map(c => `<button class="lp${logoColor() === c[0] ? ' on' : ''}" data-act="logoPick" data-v="${c[0]}" aria-label="${c[1]} logo" aria-pressed="${logoColor() === c[0]}">${logoSVG(c[0], 'lp-svg')}<span>${c[1]}</span></button>`).join('')}</div>
@@ -4851,7 +4856,7 @@ function oneHTML() {
     h += `<div class="one-l">Category</div><div class="one-row one-cats">${(f.catId && !f.catOpen ? cats.filter(x => x.id === f.catId) : cats).map(x => `<button class="${f.catId === x.id ? 'on' : ''}" style="--c:${esc(x.color || '#8D99AE')}" data-act="oneCat" data-id="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}${f.catId && !f.catOpen ? `<button class="one-chg" data-act="oneCatOpen">Change ${ic('chevR', 13)}</button>` : ''}</div>`;
     if (c && subs.length) { const sel = subs.find(x => x.id === f.subId), SHOW = 8;
       if (sel && !f.subOpen) h += `<div class="one-l">Sub-category</div><div class="one-row"><button class="on" data-act="oneSubOpen">${esc(sel.name)}</button><button class="one-chg" data-act="oneSubOpen">Change ${ic('chevR', 13)}</button></div>`;
-      else h += `<div class="one-l">Sub-category${subs.length > SHOW ? ` <span>· ${subs.length}, most used first</span>` : ''}</div><div class="one-row one-subs">${subs.length > 10 ? `<input type="search" class="one-find" placeholder="Search ${esc(c.name)}…" aria-label="Search sub-categories" autocomplete="off">` : ''}<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="" data-nm="none">None</button>${subs.map((x, i) => `<button class="${f.subId === x.id ? 'on' : ''}${i >= SHOW && !f.subAll ? ' xtra' : ''}" data-act="oneSub" data-id="${x.id}" data-nm="${esc(x.name.toLowerCase())}">${esc(x.name)}</button>`).join('')}${subs.length > SHOW && !f.subAll ? `<button class="one-chg one-moresub" data-act="oneSubAll">+${subs.length - SHOW} more</button>` : ''}</div>`; }
+      else h += `<div class="one-l">Sub-category${subs.length > SHOW ? ` <span>· ${subs.length}, most used first</span>` : ''}</div><div class="one-row one-subs">${subs.length > 10 ? `<input type="search" class="one-find" placeholder="Search ${esc(c.name)}…" aria-label="Search sub-categories" autocomplete="off">` : ''}<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="" data-nm="none">None</button>${subs.map((x, i) => `<button class="${f.subId === x.id ? 'on' : ''}${i >= SHOW && !f.subAll && f.subId !== x.id ? ' xtra' : ''}" data-act="oneSub" data-id="${x.id}" data-nm="${esc(x.name.toLowerCase())}">${esc(x.name)}</button>`).join('')}${subs.length > SHOW && !f.subAll ? `<button class="one-chg one-moresub" data-act="oneSubAll">+${subs.length - SHOW} more</button>` : ''}</div>`; }
   }
   h += `<input type="text" id="tfPayee" class="one-in" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'Received from (optional)' : t === 'transfer' ? 'Note (optional)' : 'Paid to (optional), e.g. DMart'}" autocomplete="off"><div class="sugg" id="tfPayeeSugg" hidden></div>
     <button class="link small one-more" data-act="oneClassic">More options: photo, repeat, split, notes ${ic('chevR', 13)}</button></div>`;
@@ -6300,10 +6305,10 @@ const A = {
     S.txns = S.txns.filter(x => x.id !== id); if (t?.receipt) releaseReceipt(t.receipt); save(); closeSheet(); render(); toast('Transaction deleted'); },
   oneAcc: b => { TF.accountId = b.dataset.id; TF.accPicked = true; if (TF.toAccountId === TF.accountId) TF.toAccountId = ''; refreshTx(); },
   oneTo: b => { TF.toAccountId = b.dataset.id; refreshTx(); },
-  oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); },
-  oneCatOpen: () => { TF.catOpen = true; refreshTx(); },
-  oneSub: b => { TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); },
-  oneSubOpen: () => { TF.subOpen = true; refreshTx(); },
+  oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide(catById(TF.catId)?.subs.length ? '.one-subs' : 'top'); },
+  oneCatOpen: () => { TF.catOpen = true; refreshTx(); oneGlide('.one-cats'); },
+  oneSub: b => { TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
+  oneSubOpen: () => { TF.subOpen = true; refreshTx(); oneGlide('.one-subs'); },
   oneSubAll: () => { TF.subAll = true; refreshTx(); },
   oneClassic: () => { finalizeAmount(); TF.classic = true; TF.panel = null; refreshTx(); },
   tfType: b => { const v = b.dataset.v; if (TF.type === v) return; TF.type = v; TF.taxTag = ''; if (v !== 'expense') TF.claimOn = false; const c = catById(TF.catId); if (!c || c.type !== v) { TF.catId = ''; TF.subId = ''; TF.catView = ''; } if (v === 'income') TF.emiOn = false; if (!TF.id) { const fp = firstPanel(TF); TF.panel = fp || (['cat', 'to'].includes(TF.panel) ? null : TF.panel); } refreshTx(); },

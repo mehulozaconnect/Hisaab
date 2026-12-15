@@ -20,6 +20,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.7.0
+- New Home, one-screen entry, Tap to add, keypad picks and typing preview are now always on. The Quick entry switches and Customise Home are removed from More.
+- One-screen entry: after picking a sub-category the page glides back up to the amount; tapping Change glides down to the list. Your chosen sub-category always stays visible in the list.
+
 ## 3.6.3
 - One-screen entry with long sub-category lists: shows your 8 most-used (and usual-for-now) first, "+N more" for the rest, and a search box to type a few letters (e.g. "but" → Butter). After picking, the list folds to your choice with Change.
 
