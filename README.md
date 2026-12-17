@@ -31,6 +31,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.10.1
+- Restored the offline service worker (it had been left empty since 3.8.3), so Hisaab opens without internet again.
+
 ## 3.10.0
 - Laptop layout: on wide screens Hisaab becomes a full-screen app with a side bar (logo, Add entry, Home, Transactions, Analysis, Budgets, More, profile and sync status). Home shows the summary and trend on the left and cards on the right; forms open as centred windows. Press N to add an entry. The phone layout is unchanged.
 
