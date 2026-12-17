@@ -34,6 +34,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.11.2
+- Home › Next 7 days: the "bills, EMIs, salary" caption is now an "All bills & EMIs ›" button that opens the full list.
+- Tapping or long-pressing text anywhere no longer selects it (no more Google search pop-ups); typing boxes still work normally.
+
 ## 3.11.1
 - Add-entry screen: rows no longer squash into each other. Paying a credit card, the Bill left / Minimum / All outstanding buttons now sit cleanly under the amount instead of behind the Note box.
 

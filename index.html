@@ -1460,6 +1460,11 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .d-mt{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .d-mv{display:flex;align-items:baseline;gap:8px}.d-mv b{font:800 17px var(--f-display)}.d-mv small{font-size:11.5px;font-weight:800}
 @media (min-width:1000px){ #view.dashw{max-width:1180px} }
+
+/* app feel: tapping text never selects it (no Google search pop-up); typing boxes still work */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.h2-all{background:none;border:0;padding:4px 0;color:var(--accent);font:700 13px var(--f-body,inherit);cursor:pointer}
 </style>
 </head>
 <body>
@@ -1478,7 +1483,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.11.1';
+const APP_VERSION = '3.11.2';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2115,7 +2120,7 @@ function home2HTML(td, hb) {
   if (strip) h += strip; else { const sp = spikeAlerts(td).filter(x => !(S.settings.spikeHidden || {})[x.key])[0]; if (sp) { const tx = spikeText(sp); h += `<button class="h2-ins" data-act="attnSheet"><span class="ii">${esc(sp.c?.icon || '💡')}</span><span><b>${esc(tx[0])}</b>${tx[1] ? `<small>${esc(tx[1])}</small>` : ''}</span><span class="go">See</span></button>`; } }
   // next 7 days
   const days = []; for (let i = 0; i < 7; i++) { const d = addDays(td, i), its = dueItems(td).filter(x => x.due === d).map(x => x.kind === 'card' ? '💳' : x.type === 'income' ? '💰' : x.c?.icon || '🧾'), fx = S.txns.filter(t => t.date === d && d > td).map(t => t.type === 'income' ? '💰' : catById(t.catId)?.icon || '🔁'); days.push({ d, ic: [...its, ...fx].slice(0, 2), n: its.length + fx.length }); }
-  if (days.some(x => x.n)) h += `<section class="h2-sec"><div class="h2-sh"><h2>Next 7 days</h2><small>bills, EMIs, salary</small></div><div class="h2-tl">${days.map((x, i) => `<button class="${i === 0 ? 'td ' : ''}${x.n && i ? 'hv' : ''}" data-act="calOpen" data-v="${x.d}"><small>${i === 0 ? 'Today' : DOW[parseYmd(x.d).getDay()]}</small><b class="num">${+x.d.slice(8)}</b><i>${x.ic.join('')}</i></button>`).join('')}</div></section>`;
+  if (days.some(x => x.n)) h += `<section class="h2-sec"><div class="h2-sh"><h2>Next 7 days</h2><button class="h2-all" data-act="billsSheet">All bills &amp; EMIs ›</button></div><div class="h2-tl">${days.map((x, i) => `<button class="${i === 0 ? 'td ' : ''}${x.n && i ? 'hv' : ''}" data-act="calOpen" data-v="${x.d}"><small>${i === 0 ? 'Today' : DOW[parseYmd(x.d).getDay()]}</small><b class="num">${+x.d.slice(8)}</b><i>${x.ic.join('')}</i></button>`).join('')}</div></section>`;
   h += homeTodayHTML(td) + dockHTML();
   return `<div class="h2">${h}</div>`;
 }
