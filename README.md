@@ -27,6 +27,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.9.0
+- Phone & laptop sync: More › your name › "Turn on sync". Sign in with Google and Hisaab keeps the same entries, accounts, categories, budgets, EMIs, bills, goals and profiles on every device, live. Uses the Firebase project Dayline already uses (its own section, readable only by your account). On a new laptop, the welcome screen has "I use Hisaab on my phone: sync it here". Bill photos, PIN and theme stay on each device.
+- Autopay entries now get a fixed ID, so two synced devices can't record the same autopay twice.
+
 ## 3.8.3
 - Category breakdown: tap "Select to add up" (or long-press an entry), then tick any entries to see how many you picked and their total at the bottom. Done clears it.
 

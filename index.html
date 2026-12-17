@@ -1385,7 +1385,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.9.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1604,7 +1604,7 @@ let S = null, saveTimer = null;
 let PROF = { active: 'main', list: [{ id: 'main', name: 'Personal', icon: '🏠' }], gcid: '', account: null, lastSync: 0, pending: false };
 const stateKey = id => id === 'main' ? 'state' : 'state:' + id;
 function saveNow() { clearTimeout(saveTimer); writeAlerts(); if (MINI.win) miniRefresh(); return DB.put('kv', stateKey(PROF.active), S).catch(e => toast('Could not save on this device: ' + e.message)); }
-function save() { if (S) S.settings.lastChange = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 200); scheduleCloud(); }
+function save() { if (S) S.settings.lastChange = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 200); scheduleCloud(); fbSoon(); }
 addEventListener('pagehide', () => { if (S) saveNow(); });
 
 /* ---------------- lookups & money maths ---------------- */
@@ -3792,7 +3792,8 @@ function runAutopay() {
   const td = today(), names = [];
   for (const b of S.bills) { let g = 0;
     while (!b.done && b.autopay && b.amount > 0 && b.nextDue <= td && accById(b.accountId) && (b.type !== 'transfer' || accById(b.toAccountId)) && g++ < 24) {
-      const t = { id: uid(), type: b.type, amount: b.amount, date: b.nextDue, time: '09:00', accountId: b.accountId, toAccountId: b.type === 'transfer' ? b.toAccountId : '', catId: b.type === 'transfer' ? '' : b.catId, subId: b.type === 'transfer' ? '' : b.subId, payee: b.name, notes: 'Recorded automatically (autopay)', receipt: null, createdAt: Date.now() };
+      const t = { id: 'ap' + b.id + b.nextDue.replace(/-/g, ''), type: b.type, amount: b.amount, date: b.nextDue, time: '09:00', accountId: b.accountId, toAccountId: b.type === 'transfer' ? b.toAccountId : '', catId: b.type === 'transfer' ? '' : b.catId, subId: b.type === 'transfer' ? '' : b.subId, payee: b.name, notes: 'Recorded automatically (autopay)', receipt: null, createdAt: Date.now() };
+      const have = S.txns.find(x => x.id === t.id); if (have) { payBillRecord(b, have); continue; }
       S.txns.push(t); payBillRecord(b, t); names.push(b.name); } }
   if (names.length) { save(); render(); toast(`Autopay recorded: ${[...new Set(names)].join(', ')}`, 4200); }
   return names.length;
@@ -5152,7 +5153,7 @@ function askGoals() {
 /* ---------------- profiles: separate books (Personal, Office…) on one device ---------------- */
 const PROF_ICONS = ['🏠', '💼', '👨‍👩‍👧', '🏪', '🧳', '🎓', '🏦', '👤'];
 const curProfile = () => PROF.list.find(p => p.id === PROF.active) || PROF.list[0];
-const saveProf = () => DB.put('kv', 'profiles', PROF).catch(() => {});
+const saveProf = () => { fbProfPush(); return DB.put('kv', 'profiles', PROF).catch(() => {}); };
 async function loadProfiles() {
   try { const p = await DB.get('kv', 'profiles'); if (p && Array.isArray(p.list) && p.list.length) PROF = Object.assign(PROF, p); } catch (e) {}
   if (!PROF.list.some(p => p.id === PROF.active)) PROF.active = PROF.list[0].id;
@@ -5164,7 +5165,7 @@ async function switchProfile(id) {
   if (!st) { st = defaultState(); st.settings.onboarded = true; }
   S = st; migrate(S); if (!S.settings.driveClientId && PROF.gcid) S.settings.driveClientId = PROF.gcid;
   while (sheets.length) closeSheet(); TF = null; ASKS.log = [];
-  ui.tab = 'home'; applyTheme(); render(); writeAlerts();
+  ui.tab = 'home'; applyTheme(); render(); writeAlerts(); if (PROF.fbOn && fbUser) fbStart();
   const after = () => { runAutopay(); render(); toast(`${curProfile().icon || ''} ${curProfile().name}`.trim(), 1800); };
   if (S.settings.pin) showLock(after); else after();
 }
@@ -5173,6 +5174,7 @@ const avatarHTML = (cls = '') => { const a = PROF.account; return a && a.picture
 function accountHTML() {
   const a = PROF.account, cid = S.settings.driveClientId || PROF.gcid;
   let h = head('Profiles & sign-in') + '<div class="sh-body">';
+  h += syncCardHTML();
   h += `<section class="sec"><div class="sec-h"><h2>Google account</h2></div>`;
   if (a) h += `<div class="card pad acct"><div class="acct-top">${avatarHTML()}<span class="tt"><b>${esc(a.name || 'Signed in')}</b><small>${esc(a.email || '')}</small></span></div>
     <p class="small muted" style="margin:0;font-weight:600">${PROF.lastSync ? `Last saved to your Google Drive ${new Date(PROF.lastSync).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Not saved to your Google Drive yet.'} ${syncLive() && PROF.lastSync ? 'New changes are saved automatically.' : 'Tap Save now. After that, changes are saved automatically for the next hour.'}</p>
@@ -5229,6 +5231,127 @@ async function cloudSave(manual) {
   cloudBusy = false; refreshAccount();
 }
 function scheduleCloud() { if (!PROF.account) return; PROF.pending = true; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudSave(false), 40000); }
+
+/* ---------------- Phone & laptop sync: live, through your own Firebase (the one Dayline uses) ---------------- */
+const FB_CFG = { apiKey: 'AIzaSyAAn_4jV1rGLs4lHVLdVej9oq0wS73FL-k', authDomain: 'dayline-226fb.firebaseapp.com', projectId: 'dayline-226fb', storageBucket: 'dayline-226fb.firebasestorage.app', messagingSenderId: '776337315217', appId: '1:776337315217:web:5c5c490cf9cbbdf7eef630' };
+const FB_V = '10.12.2', SYNC_ARR = ['accounts', 'categories', 'txns', 'emis', 'bills', 'goals'], SYNC_OBJ = ['payeeMap', 'itemMap', 'people', 'tax', 'smart', 'qeLearn', 'favs'];
+const SET_LOCAL = new Set(['pin', 'pinSalt', 'bioId', 'lastBackup', 'lastChange', 'seenSms', 'smsClipboard', 'notify', 'theme', 'driveOn', 'driveClientId', 'includeReceipts', 'backupReminder', 'lastAutoAt', 'lastAutoFile', 'sample', 'onboarded', 'v17', 'look3']);
+let fbApp = null, fbUser = null, fbUnsub = null, fbPUnsub = null, fbKnown = {}, fbPid = '', fbFirst = true, fbTimer = null, fbBusy = false, fbState = 'off', fbLast = 0, fbErr = '', fbStarting = false;
+const fbHash = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = (h * 33 ^ str.charCodeAt(i)) >>> 0; return h.toString(36) + str.length.toString(36); };
+const fbDocId = k => encodeURIComponent(k).replace(/\./g, '%2E'), fbKey = d => decodeURIComponent(d);
+const fbCol = pid => firebase.firestore().collection('users').doc(fbUser.uid).collection('hisaab_' + pid);
+const fbKnownKey = () => `fbk:${fbUser.uid}:${fbPid}`;
+function fbEnt() {
+  const o = {}; SYNC_ARR.forEach(k => (S[k] || []).forEach(x => { if (x && x.id) o[k + '~' + x.id] = x; }));
+  SYNC_OBJ.forEach(k => { if (S[k] !== undefined) o['m~' + k] = S[k]; });
+  const st = {}; for (const [k, v] of Object.entries(S.settings)) if (!SET_LOCAL.has(k)) st[k] = v; o['m~settings'] = st; return o;
+}
+function fbApply(k, v) {
+  const i0 = k.indexOf('~'), a = k.slice(0, i0), id = k.slice(i0 + 1);
+  if (a === 'm') { if (id === 'settings') { if (v) { const keep = {}; SET_LOCAL.forEach(x => { if (x in S.settings) keep[x] = S.settings[x]; }); S.settings = Object.assign({}, S.settings, v, keep); } } else if (SYNC_OBJ.includes(id)) { if (v === null) delete S[id]; else S[id] = v; } return; }
+  if (!SYNC_ARR.includes(a)) return; const arr = S[a] ||= [], i = arr.findIndex(x => x.id === id);
+  if (v === null) { if (i >= 0) arr.splice(i, 1); } else if (i >= 0) arr[i] = v; else arr.push(v);
+}
+function fbLoadScripts() { const b = `https://www.gstatic.com/firebasejs/${FB_V}/`; return loadScript(b + 'firebase-app-compat.js').then(() => Promise.all([loadScript(b + 'firebase-auth-compat.js'), loadScript(b + 'firebase-firestore-compat.js')])); }
+async function fbInit() {
+  if (fbApp) return fbApp;
+  try { await fbLoadScripts(); } catch (e) { throw new Error('Could not reach Google. Check your internet connection and try again.'); }
+  fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CFG);
+  firebase.auth().onAuthStateChanged(u => { fbUser = u; if (u && PROF.fbOn) fbStart(); else if (!u) { fbStop(); if (PROF.fbOn) { fbState = 'signin'; refreshAccount(); } } });
+  try { await firebase.auth().getRedirectResult(); } catch (e) {}
+  return fbApp;
+}
+async function syncTurnOn() {
+  try {
+    fbState = 'connecting'; refreshAccount(); toast('Opening Google sign-in…', 4000);
+    await fbInit(); PROF.fbOn = true; await saveProf();
+    if (fbUser) return fbStart();
+    const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+    try { await firebase.auth().signInWithPopup(prov); } catch (e) { if (/popup|operation-not-supported|cancelled-popup/i.test(e.code || '')) await firebase.auth().signInWithRedirect(prov); else throw e; }
+  } catch (e) { fbState = 'error'; fbErr = e.code === 'auth/popup-closed-by-user' ? 'Sign-in was closed before it finished.' : (e.message || String(e)); PROF.fbOn = !!fbUser; saveProf(); refreshAccount(); toast('Sync did not start. ' + fbErr, 8000); }
+}
+async function syncTurnOff() {
+  if (!(await confirmBox('Stop syncing on this device? Your entries stay here, and your other devices keep their copy.', 'Stop sync', false))) return;
+  PROF.fbOn = false; await saveProf(); fbStop(); try { await firebase.auth().signOut(); } catch (e) {} fbState = 'off'; refreshAccount(); render(); toast('Sync is off on this device');
+}
+function fbStop() { if (fbUnsub) fbUnsub(); if (fbPUnsub) fbPUnsub(); fbUnsub = fbPUnsub = null; clearTimeout(fbTimer); fbFirst = true; if (fbState !== 'error') fbState = PROF.fbOn ? 'signin' : 'off'; }
+async function fbStart() {
+  if (!fbUser || fbStarting) return; fbStarting = true; fbStop(); fbPid = PROF.active; fbState = 'connecting'; refreshAccount();
+  try {
+    try { fbKnown = (await DB.get('kv', fbKnownKey())) || {}; } catch (e) { fbKnown = {}; }
+    const joined = (PROF.fbJoined ||= {}), jk = fbUser.uid + ':' + fbPid;
+    await fbProfStart();
+    if (!joined[jk]) { // first time this device syncs this profile
+      const snap = await fbCol(fbPid).get({ source: 'server' });
+      if (snap.size) {
+        const n = snap.docs.filter(d => fbKey(d.id).startsWith('txns~')).length, mine = S.settings.sample ? 0 : S.txns.length;
+        if (mine && !(await confirmBox(`Your synced Hisaab has ${n} entr${n === 1 ? 'y' : 'ies'}. Replace the ${mine} entr${mine === 1 ? 'y' : 'ies'} on this device with them?`, 'Replace', false))) { PROF.fbOn = false; await saveProf(); fbState = 'off'; fbStarting = false; try { await firebase.auth().signOut(); } catch (e) {} refreshAccount(); return; }
+        const keep = S.settings; S = defaultState(); SYNC_ARR.forEach(k => S[k] = []); S.settings = Object.assign(S.settings, keep, { sample: false, onboarded: true });
+        fbKnown = {}; snap.docs.forEach(d => { const k = fbKey(d.id), j = d.data().j; try { fbApply(k, JSON.parse(j)); fbKnown[k] = fbHash(j); } catch (e) {} });
+        migrate(S); await saveNow(); while (sheets.length && !TF) closeSheet(); render(); toast(`Synced: ${n} entries are here`, 3000);
+      } else fbKnown = {};
+      joined[jk] = Date.now(); await saveProf(); fbSaveKnown();
+    }
+    fbFirst = true;
+    fbUnsub = fbCol(fbPid).onSnapshot({ includeMetadataChanges: true }, snap => fbOnSnap(snap), e => { fbState = 'error'; fbErr = e.message; refreshAccount(); });
+  } catch (e) { fbState = 'error'; fbErr = e.message || String(e); refreshAccount(); }
+  fbStarting = false;
+}
+function fbOnSnap(snap) {
+  let changed = false;
+  snap.docChanges().forEach(ch => { const k = fbKey(ch.doc.id);
+    if (ch.type === 'removed') { if (ch.doc.metadata.hasPendingWrites) return; if (k in fbKnown) { delete fbKnown[k]; fbApply(k, null); changed = true; } return; }
+    const j = ch.doc.data().j; if (typeof j !== 'string') return; const h = fbHash(j); if (fbKnown[k] === h) return;
+    const cur = fbEnt()[k]; fbKnown[k] = h; if (cur !== undefined && fbHash(JSON.stringify(cur)) === h) return;
+    try { fbApply(k, JSON.parse(j)); changed = true; } catch (e) {} });
+  if (fbFirst && !snap.metadata.fromCache) { fbFirst = false; const have = new Set(snap.docs.map(d => fbKey(d.id)));
+    Object.keys(fbKnown).forEach(k => { if (!have.has(k)) { delete fbKnown[k]; fbApply(k, null); changed = true; } }); // deleted on another device while this one was closed
+    setTimeout(fbPush, 300); }
+  fbState = snap.metadata.fromCache ? 'offline' : 'on'; if (!snap.metadata.fromCache) fbLast = Date.now();
+  if (changed) { migrate(S); saveNow(); render(); }
+  fbSaveKnown(); refreshAccount();
+}
+let fbKT = null; function fbSaveKnown() { clearTimeout(fbKT); fbKT = setTimeout(() => { if (fbUser) DB.put('kv', fbKnownKey(), fbKnown).catch(() => {}); }, 800); }
+function fbSoon() { if (!fbUser || !PROF.fbOn || fbFirst) return; clearTimeout(fbTimer); fbTimer = setTimeout(fbPush, 1200); }
+async function fbPush() {
+  if (!fbUser || fbFirst || fbBusy || fbPid !== PROF.active) return; fbBusy = true;
+  try {
+    const E = fbEnt(), ops = [];
+    for (const [k, v] of Object.entries(E)) { const j = JSON.stringify(v); if (j.length > 900000) continue; const h = fbHash(j); if (fbKnown[k] !== h) ops.push([k, j, h]); }
+    for (const k of Object.keys(fbKnown)) if (!(k in E)) ops.push([k, null]);
+    const col = fbCol(fbPid), now = Date.now();
+    for (let i = 0; i < ops.length; i += 400) { const b = firebase.firestore().batch();
+      ops.slice(i, i + 400).forEach(([k, j, h]) => { if (j === null) { b.delete(col.doc(fbDocId(k))); delete fbKnown[k]; } else { b.set(col.doc(fbDocId(k)), { j, t: now }); fbKnown[k] = h; } });
+      await b.commit(); }
+    if (ops.length) { fbLast = Date.now(); fbSaveKnown(); }
+  } catch (e) { fbErr = e.message; fbState = 'error'; fbKnown = {}; try { (await fbCol(fbPid).get()).docs.forEach(d => { fbKnown[fbKey(d.id)] = fbHash(d.data().j || ''); }); } catch (er) {} refreshAccount(); }
+  fbBusy = false;
+}
+// the list of profiles (Personal, Office…) travels too
+let fbProfKnown = '';
+async function fbProfStart() {
+  const ref = firebase.firestore().collection('users').doc(fbUser.uid).collection('hisaab_meta').doc('profiles');
+  try { const d = await ref.get({ source: 'server' }); const L = d.exists ? JSON.parse(d.data().j || '[]') : [];
+    const merged = [...L]; PROF.list.forEach(p => { if (!merged.some(x => x.id === p.id)) merged.push(p); });
+    if (JSON.stringify(merged) !== JSON.stringify(PROF.list)) { PROF.list = merged; DB.put('kv', 'profiles', PROF).catch(() => {}); }
+    fbProfKnown = JSON.stringify(L); fbProfPush();
+  } catch (e) {}
+  fbPUnsub = ref.onSnapshot(d => { if (!d.exists || d.metadata.hasPendingWrites) return; const j = d.data().j; if (j === fbProfKnown) return; fbProfKnown = j;
+    try { const L = JSON.parse(j); if (!L.some(p => p.id === PROF.active)) L.push(curProfile()); PROF.list = L; DB.put('kv', 'profiles', PROF).catch(() => {}); refreshAccount(); render(); } catch (e) {} }, () => {});
+}
+function fbProfPush() { if (!fbUser || !PROF.fbOn) return; const j = JSON.stringify(PROF.list.map(p => ({ id: p.id, name: p.name, icon: p.icon }))); if (j === fbProfKnown) return; fbProfKnown = j;
+  firebase.firestore().collection('users').doc(fbUser.uid).collection('hisaab_meta').doc('profiles').set({ j, t: Date.now() }).catch(() => {}); }
+function syncCardHTML() {
+  const on = PROF.fbOn && fbUser, ago = fbLast ? Math.round((Date.now() - fbLast) / 60000) : -1;
+  const st = !PROF.fbOn ? '' : fbState === 'error' ? `<span class="st-over">Sync problem: ${esc(fbErr || 'unknown')}</span>` : fbState === 'offline' || !navigator.onLine ? '<span class="st-warn">Waiting for internet. Changes will go across when you are back online.</span>' : fbState === 'connecting' ? 'Connecting…' : fbState === 'signin' ? '<span class="st-warn">Signed out. Tap Turn on sync to sign in again.</span>' : `<span class="st-ok">In sync</span>${ago >= 0 ? ` · ${ago < 1 ? 'just now' : ago + ' min ago'}` : ''}`;
+  return `<section class="sec"><div class="sec-h"><h2>Phone &amp; laptop sync</h2>${on ? '<span class="pill acc-p">On</span>' : ''}</div><div class="card pad acct">
+    ${on ? `<p class="small" style="margin:0;font-weight:600">${esc(fbUser.email || '')}<br>${st}</p>
+      <p class="small muted" style="margin:0;font-weight:600">Open <b>mehulozaconnect.github.io/Hisaab</b> on your laptop or another phone and turn on sync with this Google account. Entries, accounts, budgets, EMIs and profiles stay the same everywhere. Bill photos stay on the device that took them.</p>
+      <button class="btn ghost sm" data-act="syncOff">Stop sync on this device</button>`
+    : `<p style="margin:0;font-weight:600">See the same Hisaab on your phone and laptop. Anything you add on one shows on the other in a second or two.</p>${st ? `<p class="small" style="margin:0;font-weight:600">${st}</p>` : ''}
+      <button class="btn gbtn block" data-act="syncOn">${G_LOGO} Turn on sync</button>
+      <p class="small muted" style="margin:0;font-weight:600">Uses the same Google account and private storage as Dayline. Only you can read it.</p>`}</div></section>`;
+}
 
 /* ---------------- custom repeat: every N days, weeks, months or years ---------------- */
 const UNIT_L = { day: 'day', week: 'week', month: 'month', year: 'year' };
@@ -6523,6 +6646,9 @@ const A = {
   profDel: async () => { const p = PROF.list.find(x => x.id === PF.id); if (!p || p.id === PROF.active) return;
     if (!(await confirmBox(`Delete the ${p.name} profile and everything in it? This cannot be undone. Back up first if you need it.`, 'Delete profile'))) return;
     await DB.del('kv', stateKey(p.id)).catch(() => {}); PROF.list = PROF.list.filter(x => x.id !== p.id); await saveProf(); closeSheet(); refreshAccount(); render(); toast(`${p.name} deleted`); },
+  syncOn: () => syncTurnOn(),
+  syncOff: () => syncTurnOff(),
+  welcomeSync: () => { closeSheet(); syncTurnOn(); },
   googleSignIn: () => googleSignIn(),
   googleSignOut: async () => { if (!(await confirmBox('Sign out of Google? Your data stays on this device. Backups already in your Drive stay there.', 'Sign out', false))) return; PROF.account = null; PROF.pending = false; clearTimeout(cloudTimer); driveToken = ''; await saveProf(); refreshAccount(); render(); toast('Signed out'); },
   cloudNow: async () => { if (!PROF.account) return googleSignIn(); try { await getDriveToken(); } catch (e) { return toast(e.message === DRIVE_TICK_MSG ? e.message : 'Google sign-in did not finish. ' + e.message, 9000); } cloudSave(true); },
@@ -6902,6 +7028,7 @@ function showWelcome() {
   openSheet(`<div class="welcome"><div class="logo">${logoSVG()}</div><h2>Welcome to Hisaab</h2>
     <p>Track every rupee across cash, bank, cards and loans. Everything stays on this phone, and you can back it up to Google Drive any time.</p>
     <ul><li>Expenses, income, transfers and EMIs</li><li>Budgets with warnings at 80%</li><li>Daily, weekly and monthly averages</li><li>Ask AI about your spending, lend &amp; borrow, Excel reports</li></ul>
+    <button class="btn gbtn block" data-act="welcomeSync">${G_LOGO} I use Hisaab on my phone: sync it here</button>
     <button class="btn primary block" data-act="startFresh">Set up my accounts</button>
     <button class="btn ghost block" data-act="loadSample">Explore with sample data first</button>
     <button class="btn gbtn block" data-act="welcomeGoogle">${G_LOGO} Sign in with Google to bring my data back</button>
@@ -6930,6 +7057,7 @@ async function boot() {
   const after = () => { runAutopay(); render(); writeAlerts(); const shared = handleIncoming(); if (!S.settings.onboarded && !shared) showWelcome(); autoFolderBackup(); };
   if (S.settings.pin) showLock(after); else after();
   if (S.settings.driveClientId && navigator.onLine) setTimeout(() => loadGis().catch(() => {}), 2500);
+  if (PROF.fbOn) fbInit().catch(() => { fbState = 'offline'; });
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();
