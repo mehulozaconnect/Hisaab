@@ -1319,7 +1319,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .one-amt .cur{display:inline-block;width:3px;height:38px;margin-left:4px;border-radius:2px;background:var(--accent);animation:oneBlink 1s steps(1) infinite}
 @keyframes oneBlink{50%{opacity:0}}
 .one-body .tf-sub{min-height:0}
-.one-in{margin-top:6px;height:44px!important;min-height:0!important;border-radius:14px!important}
+.one-in{flex-shrink:0;margin-top:6px;height:44px!important;min-height:0!important;border-radius:14px!important}
 .one-more{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-weight:700;margin-top:2px}
 .one-foot{flex-direction:column!important;gap:8px!important;padding:6px 12px 10px!important}
 .one-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%}
@@ -1353,6 +1353,10 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .h2-st small{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .h2-st b{font:800 14px var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .h2-st.ok b{color:var(--income)}.h2-st.bad b{color:var(--expense)}.h2-st.mid b{color:var(--warn)}
+
+.one-body{padding-bottom:36px!important}
+.one-item{flex-shrink:0;height:44px!important;min-height:0!important;border-radius:14px!important;font-size:15px!important}
+.one-hits button small{font-weight:600;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1371,7 +1375,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.8.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1923,6 +1927,13 @@ document.addEventListener('input', e => { if (!e.target.classList?.contains('one
 // one-screen entry: glide the page after a pick — up to the amount once chosen, down to the list when it opens again
 function oneGlide(to) { requestAnimationFrame(() => { const b = TFw && $('.sh-body', TFw); if (!b) return; if (to === 'top') return b.scrollTo({ top: 0, behavior: 'smooth' });
   const el = $(to, TFw); if (!el) return; const lab = el.previousElementSibling || el; b.scrollTo({ top: Math.max(0, lab.offsetTop - b.offsetTop - 8), behavior: 'smooth' }); }); }
+
+// find any item (sub-category) across all categories from one box
+document.addEventListener('input', e => { if (!e.target.classList?.contains('one-item') || !TF) return; const q = e.target.value.trim().toLowerCase(), box = e.target.nextElementSibling; if (!box) return;
+  if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+  const hits = []; for (const c of S.categories.filter(c => c.type === TF.type && !c.archived)) { if (c.name.toLowerCase().includes(q)) hits.push([c, '']); for (const sb of c.subs || []) if (sb.name.toLowerCase().includes(q)) hits.push([c, sb.id]); }
+  box.hidden = false; box.innerHTML = hits.length ? hits.slice(0, 12).map(([c, sid]) => `<button data-act="onePick" data-c="${c.id}" data-s="${sid}">${esc(c.icon)} ${sid ? `${esc(subName(c, sid))} <small>· ${esc(c.name)}</small>` : esc(c.name)}</button>`).join('') : '<span class="muted small">No match. Pick a category below.</span>'; });
+document.addEventListener('focusin', e => { if (e.target.id === 'tfPayee' && e.target.classList.contains('one-in')) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); });
 let qpT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'qeIn') return; clearTimeout(qpT); qpT = setTimeout(() => { const el = $('#qePrev'), v = $('#qeIn')?.value || ''; if (!el) return; let h = ''; if (!QK('prev')) { el.hidden = true; return; } try { h = qePrevHTML(v); } catch (er) { h = ''; } el.innerHTML = h; el.hidden = !h; }, 160); });
 function sugChipsHTML(f) {
@@ -4896,11 +4907,19 @@ function oneHTML() {
   h += `<div class="sh-body one-body t-${t}">`;
   if (f.qeInfo) h += `<div class="from-sms qe-info">${ic('sparkle', 15)} ${esc(f.qeInfo)}</div>`;
   h += `<div class="seg tf-seg" style="--n:3">${['expense', 'income', 'transfer'].map(k => `<button class="${t === k ? 'on t-' + k : ''}" data-act="tfType" data-v="${k}">${TYPE_LABEL[k]}</button>`).join('')}</div>`;
-  h += `<div class="one-l">${t === 'income' ? 'Received in' : t === 'transfer' ? 'From' : 'Paid from'}</div><div class="one-row">${accs.map(a => chipA(a, f.accountId === a.id, 'oneAcc')).join('')}</div>`;
-  if (t === 'transfer') h += `<div class="one-l">To</div><div class="one-row">${tos.map(a => chipA(a, f.toAccountId === a.id, 'oneTo')).join('')}</div>`;
+  const few = (L, sel, key) => { if (f[key] || L.length <= 5) return { L, more: 0 }; const top = L.slice(0, 4); const s0 = L.find(a => a.id === sel); if (s0 && !top.includes(s0)) top[3] = s0; return { L: top, more: L.length - top.length }; };
+  const A1 = few(accs, f.accountId, 'accAll');
+  h += `<div class="one-l">${t === 'income' ? 'Received in' : t === 'transfer' ? 'From' : 'Paid from'}</div><div class="one-row">${A1.L.map(a => chipA(a, f.accountId === a.id, 'oneAcc')).join('')}${A1.more ? `<button class="one-chg" data-act="oneMore" data-k="accAll">+${A1.more} more</button>` : ''}</div>`;
+  if (t === 'transfer') { const A2 = few(tos, f.toAccountId, 'toAll'); h += `<div class="one-l">To</div><div class="one-row">${A2.L.map(a => chipA(a, f.toAccountId === a.id, 'oneTo')).join('')}${A2.more ? `<button class="one-chg" data-act="oneMore" data-k="toAll">+${A2.more} more</button>` : ''}</div>`; }
   h += `<div class="one-l">Amount</div><div class="one-amt t-${t}"><span id="tfAmountText" class="num">${amtDisplay(f)}</span><i class="cur"></i></div>
     <div class="tf-sub"><div class="calc" id="tfCalc">${amountCalcText(f.amountStr)}</div><div class="fxline" id="tfFx"${f.cur === 'INR' ? ' hidden' : ''}>${fxLineHTML()}</div>${cardPayChips()}</div>`;
   if (t !== 'transfer') {
+    if (!f.subId || f.catOpen || f.subOpen) {
+      const seen = new Set(), rec = [];
+      for (const x of S.txns.filter(x => x.type === t && x.subId && !x.emiId).sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : (b.createdAt || 0) - (a.createdAt || 0))) { const k = x.catId + '|' + x.subId, c0 = catById(x.catId); if (seen.has(k) || !c0 || c0.archived || !subName(c0, x.subId)) continue; seen.add(k); rec.push([c0, x.subId]); if (rec.length >= 8) break; }
+      h += `<div class="one-l">Find item</div><input type="search" class="one-item" placeholder="Type: butter, milk, petrol, rent…" aria-label="Find an item" autocomplete="off"><div class="one-row one-hits" hidden></div>`;
+      if (rec.length) h += `<div class="one-l">Recent</div><div class="one-row">${rec.map(([c0, sid]) => `<button class="${f.catId === c0.id && f.subId === sid ? 'on' : ''}" data-act="onePick" data-c="${c0.id}" data-s="${sid}">${esc(c0.icon)} ${esc(subName(c0, sid))}</button>`).join('')}</div>`;
+    }
     h += `<div class="one-l">Category</div><div class="one-row one-cats">${(f.catId && !f.catOpen ? cats.filter(x => x.id === f.catId) : cats).map(x => `<button class="${f.catId === x.id ? 'on' : ''}" style="--c:${esc(x.color || '#8D99AE')}" data-act="oneCat" data-id="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}${f.catId && !f.catOpen ? `<button class="one-chg" data-act="oneCatOpen">Change ${ic('chevR', 13)}</button>` : ''}</div>`;
     if (c && subs.length) { const sel = subs.find(x => x.id === f.subId), SHOW = 8;
       if (sel && !f.subOpen) h += `<div class="one-l">Sub-category</div><div class="one-row"><button class="on" data-act="oneSubOpen">${esc(sel.name)}</button><button class="one-chg" data-act="oneSubOpen">Change ${ic('chevR', 13)}</button></div>`;
@@ -6355,6 +6374,8 @@ const A = {
   oneTo: b => { TF.toAccountId = b.dataset.id; refreshTx(); },
   oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide(catById(TF.catId)?.subs.length ? '.one-subs' : 'top'); },
   oneCatOpen: () => { TF.catOpen = true; refreshTx(); oneGlide('.one-cats'); },
+  oneMore: b => { TF[b.dataset.k] = true; refreshTx(); },
+  onePick: b => { TF.catId = b.dataset.c; TF.subId = b.dataset.s; TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
   oneSub: b => { TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
   oneSubOpen: () => { TF.subOpen = true; refreshTx(); oneGlide('.one-subs'); },
   oneSubAll: () => { TF.subAll = true; refreshTx(); },
