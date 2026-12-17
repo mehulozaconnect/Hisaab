@@ -29,6 +29,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.9.2
+- Sync: if the laptop (or any empty device) turns on sync before the phone, the phone's real entries now win when it joins — no "replace" prompt, nothing lost. The welcome screen closes once sync is on.
+
 ## 3.9.1
 - Sync sign-in: Google's window now opens straight from your tap (the sign-in code loads in advance), so browsers no longer block it. If one still does, Hisaab says so instead of doing nothing.
 

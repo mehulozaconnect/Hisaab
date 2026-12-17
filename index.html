@@ -1385,7 +1385,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.9.1';
+const APP_VERSION = '3.9.2';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2664,7 +2664,7 @@ function viewMore() {
   <section class="sec"><div class="sec-h"><h2>Logo colour</h2></div><div class="logo-pick">${LOGO_COLORS.map(c => `<button class="lp${logoColor() === c[0] ? ' on' : ''}" data-act="logoPick" data-v="${c[0]}" aria-label="${c[1]} logo" aria-pressed="${logoColor() === c[0]}">${logoSVG(c[0], 'lp-svg')}<span>${c[1]}</span></button>`).join('')}</div>
     <p class="small muted" style="margin:0;font-weight:600">Changes the logo inside Hisaab and on the browser tab. The icon on your phone's home screen is the green one.</p></section>
   <section class="sec"><div class="sec-h"><h2>About</h2></div><div class="card rows">
-    <div class="rowi"><span class="ico">${ic('info', 18)}</span><span class="tt"><b>Hisaab ${APP_VERSION}</b><small>${S.txns.length} transactions · stored only on this device</small></span></div>
+    <div class="rowi"><span class="ico">${ic('info', 18)}</span><span class="tt"><b>Hisaab ${APP_VERSION}</b><small>${S.txns.length} transactions · ${PROF.fbOn ? 'synced across your devices' : 'stored only on this device'}</small></span></div>
     <button class="rowi" data-act="wipeAll"><span class="ico" style="color:var(--expense)">${ic('trash', 18)}</span><span class="tt"><b style="color:var(--expense)">Erase all data</b><small>Removes every account, transaction and receipt</small></span></button>
   </div></section>`;
 }
@@ -5291,13 +5291,18 @@ async function fbStart() {
     await fbProfStart();
     if (!joined[jk]) { // first time this device syncs this profile
       const snap = await fbCol(fbPid).get({ source: 'server' });
-      if (snap.size) {
+      const srvTx = snap.docs.filter(d => fbKey(d.id).startsWith('txns~')).length, myTx = S.settings.sample ? 0 : S.txns.length;
+      if (snap.size && !srvTx && myTx) { // the cloud only holds an empty starter set (from a device that joined first): this device's real data wins
+        fbKnown = {}; snap.docs.forEach(d => { fbKnown[fbKey(d.id)] = fbHash(d.data().j || ''); }); // known, so fbPush deletes what this device doesn't have
+        toast(`Sync is on. Sending your ${myTx} entries…`, 3000);
+      } else if (snap.size) {
         const n = snap.docs.filter(d => fbKey(d.id).startsWith('txns~')).length, mine = S.settings.sample ? 0 : S.txns.length;
         if (mine && !(await confirmBox(`Your synced Hisaab has ${n} entr${n === 1 ? 'y' : 'ies'}. Replace the ${mine} entr${mine === 1 ? 'y' : 'ies'} on this device with them?`, 'Replace', false))) { PROF.fbOn = false; await saveProf(); fbState = 'off'; fbStarting = false; try { await firebase.auth().signOut(); } catch (e) {} refreshAccount(); return; }
         const keep = S.settings; S = defaultState(); SYNC_ARR.forEach(k => S[k] = []); S.settings = Object.assign(S.settings, keep, { sample: false, onboarded: true });
         fbKnown = {}; snap.docs.forEach(d => { const k = fbKey(d.id), j = d.data().j; try { fbApply(k, JSON.parse(j)); fbKnown[k] = fbHash(j); } catch (e) {} });
         migrate(S); await saveNow(); while (sheets.length && !TF) closeSheet(); render(); toast(`Synced: ${n} entries are here`, 3000);
-      } else fbKnown = {};
+      } else if (!snap.size) { fbKnown = {}; if (!myTx) toast('Sync is on. Now turn on sync on your phone and your entries will appear here.', 6000); }
+      if (!S.settings.onboarded) { S.settings.onboarded = true; saveNow(); while (sheets.length && !TF) closeSheet(); render(); }
       joined[jk] = Date.now(); await saveProf(); fbSaveKnown();
     }
     fbFirst = true;
@@ -5316,7 +5321,7 @@ function fbOnSnap(snap) {
     Object.keys(fbKnown).forEach(k => { if (!have.has(k)) { delete fbKnown[k]; fbApply(k, null); changed = true; } }); // deleted on another device while this one was closed
     setTimeout(fbPush, 300); }
   fbState = snap.metadata.fromCache ? 'offline' : 'on'; if (!snap.metadata.fromCache) fbLast = Date.now();
-  if (changed) { migrate(S); saveNow(); render(); }
+  if (changed) { migrate(S); if (!S.settings.onboarded && S.txns.length) { S.settings.onboarded = true; while (sheets.length && !TF) closeSheet(); } saveNow(); render(); }
   fbSaveKnown(); refreshAccount();
 }
 let fbKT = null; function fbSaveKnown() { clearTimeout(fbKT); fbKT = setTimeout(() => { if (fbUser) DB.put('kv', fbKnownKey(), fbKnown).catch(() => {}); }, 800); }
