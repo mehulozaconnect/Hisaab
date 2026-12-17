@@ -256,6 +256,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .sh-head h3{margin:0;text-align:center;font:700 16.5px/1.2 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sh-body{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:18px;flex:1;overscroll-behavior:contain}
 .sh-foot{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}
+.cd-list .tx{position:relative}
+.selmode .cd-list .tx{padding-left:42px}
+.selmode .cd-list .tx::before{content:'';position:absolute;left:10px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box}
+.selmode .cd-list .tx.sel{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.selmode .cd-list .tx.sel::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--surface)}
+.cd-bar{align-items:center;justify-content:space-between}
+.cd-bar .cd-sum{display:flex;gap:14px;align-items:baseline;font-size:17px}
+.cd-bar[hidden]{display:none}
+
 .sh-foot .btn{flex:1}
 .confirm p{margin:0;font-size:15px;font-weight:600}
 
@@ -1376,7 +1385,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.8.3';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4350,9 +4359,9 @@ function catDetailHTML(cid) {
     ${avg >= 1 ? `<p class="small" style="margin:2px 2px 0;font-weight:700">${diff > 0 ? `<span class="st-over">${money(Math.round(diff))} more</span> than usual` : `<span class="st-ok">${money(Math.round(-diff))} less</span> than usual`}${big && big.amount >= now * .4 && counted.length > 1 ? ` · one entry, <b>${esc(txTitle(big))}</b>, is ${Math.round(big.amount / now * 100)}% of it` : ''}</p>` : ''}
     <section class="sec"><div class="sec-h"><h2>Month by month</h2></div><div class="card pad cbars">${months.map(x => `<div class="cbar"><span class="cl">${MONTHS[+x.m.slice(5) - 1].slice(0, 3)}${x.cur ? ' (now)' : ''}</span><span class="cb"><i style="width:${(x.v / mmax * 100).toFixed(1)}%;--c:${x.cur ? col : 'var(--muted)'}"></i></span><b class="num">${money(Math.round(x.v))}</b></div>`).join('')}</div></section>`;
   if (sr.length) h += `<section class="sec"><div class="sec-h"><h2>Where it went</h2><span class="small muted" style="font-weight:700">${counted.length} entr${counted.length === 1 ? 'y' : 'ies'}</span></div><div class="card pad cbars">${sr.map(x => `<div class="cbar"><span class="cl">${esc(x.n)}<small class="muted"> ×${x.k}</small></span><span class="cb"><i style="width:${(x.v / smax * 100).toFixed(1)}%;--c:${col}"></i></span><b class="num">${money(x.v)}</b></div>`).join('')}</div></section>`;
-  h += `<section class="sec"><div class="sec-h"><h2>Entries this month</h2><span class="small muted" style="font-weight:700">biggest first · tap to edit</span></div>${counted.length ? `<div class="card txlist">${counted.slice().sort((a, b) => b.amount - a.amount).map(txRow).join('')}</div>` : '<p class="muted small">None</p>'}</section>`;
-  if (other.length) h += `<section class="sec"><div class="sec-h"><h2>Not counted above</h2><span class="small muted" style="font-weight:700">EMIs, bills, one-offs</span></div><div class="card txlist">${other.map(txRow).join('')}</div></section>`;
-  return h + '</div>';
+  h += `<section class="sec"><div class="sec-h"><h2>Entries this month</h2>${counted.length > 1 ? `<button class="link small cd-selbtn" data-act="cdSel">${ic('check', 14)} Select to add up</button>` : ''}</div>${counted.length ? `<div class="card txlist cd-list">${counted.slice().sort((a, b) => b.amount - a.amount).map(txRow).join('')}</div>` : '<p class="muted small">None</p>'}</section>`;
+  if (other.length) h += `<section class="sec"><div class="sec-h"><h2>Not counted above</h2><span class="small muted" style="font-weight:700">EMIs, bills, one-offs</span></div><div class="card txlist cd-list">${other.map(txRow).join('')}</div></section>`;
+  return h + `</div><div class="sh-foot cd-bar" hidden><span class="cd-sum"></span><button class="btn ghost sm" data-act="cdClear">Done</button></div>`;
 }
 
 /* ---------------- quick add ---------------- */
@@ -6748,6 +6757,8 @@ const A = {
   txType: b => { ui.txType = b.dataset.v; render(); },
   period: b => { ui.statsPeriod = b.dataset.v; ui.expandCat = ''; render(); },
   anTab: b => { ui.anTab = b.dataset.v; ui.expandCat = ''; render(); window.scrollTo(0, 0); },
+  cdSel: b => cdMode(b.closest('.sheet'), true),
+  cdClear: b => cdMode(b.closest('.sheet'), false),
   catDetail: b => { openSheet(catDetailHTML(b.dataset.id), { cls: 'tall' }); },
   expandCat: b => { ui.expandCat = ui.expandCat === b.dataset.id ? '' : b.dataset.id; render(); },
   theme: b => { S.settings.theme = b.dataset.v; save(); applyTheme(); render(); },
@@ -6813,6 +6824,19 @@ function afterManagerChange() {
   for (const s of sheets) { const w = s.wrap; if (w._kind === 'accounts') setSheet(w, accountsHTML()); if (w._kind === 'cats') setSheet(w, catsHTML(w._type)); if (w._kind === 'emis') setSheet(w, emisHTML()); if (w._kind === 'card') setSheet(w, cardHTML(w._id)); if (w._kind === 'tax') refreshTax(); if (w._kind === 'bills') setSheet(w, billsHTML()); }
   if (TFw) refreshTx();
 }
+function cdMode(sh, on) { if (!sh) return; sh.classList.toggle('selmode', on); if (!on) sh.querySelectorAll('.cd-list .tx.sel').forEach(x => x.classList.remove('sel')); cdSum(sh); }
+function cdSum(sh) {
+  const sel = [...sh.querySelectorAll('.cd-list .tx.sel')], bar = sh.querySelector('.cd-bar'), btn = sh.querySelector('.cd-selbtn'); if (!bar) return;
+  const tot = sel.reduce((s, x) => s + (S.txns.find(t => t.id === x.dataset.id)?.amount || 0), 0), on = sh.classList.contains('selmode');
+  bar.hidden = !on; if (btn) btn.hidden = on;
+  bar.querySelector('.cd-sum').innerHTML = sel.length ? `<b>${sel.length} selected</b><b class="num">${money(round2(tot))}</b>` : '<span class="muted">Tap entries to add them up</span>';
+}
+document.addEventListener('click', e => { const r = e.target.closest('.selmode .cd-list .tx'); if (!r) return; e.preventDefault(); e.stopImmediatePropagation(); r.classList.toggle('sel'); cdSum(r.closest('.sheet')); }, true);
+(() => { let tm = null, fired = false;
+  document.addEventListener('touchstart', e => { const r = e.target.closest('.cd-list .tx'); if (!r || r.closest('.selmode')) return; fired = false; tm = setTimeout(() => { fired = true; const sh = r.closest('.sheet'); sh.classList.add('selmode'); r.classList.add('sel'); cdSum(sh); navigator.vibrate?.(15); }, 450); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(tm), { passive: true }));
+  document.addEventListener('click', e => { if (fired && e.target.closest('.cd-list .tx')) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+})();
 document.addEventListener('click', e => {
   const hit = e.target.closest('.chart .hit');
   if (hit) { const card = hit.closest('.chart'); $$('.hit.sel', card).forEach(x => x.classList.remove('sel')); hit.classList.add('sel'); $('.readout', card).textContent = hit.dataset.tip; return; }

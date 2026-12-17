@@ -26,6 +26,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.8.3
+- Category breakdown: tap "Select to add up" (or long-press an entry), then tick any entries to see how many you picked and their total at the bottom. Done clears it.
+
 ## 3.8.2
 - Analysis › "This month vs your usual": tap any category to open its full breakdown — this month vs usual, a month-by-month bar, spending by sub-category, and every entry (biggest first, tap to edit). EMIs, bills and one-offs are listed separately. Long-pressing these rows no longer selects the text.
 
