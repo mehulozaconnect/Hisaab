@@ -33,6 +33,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.11.1
+- Add-entry screen: rows no longer squash into each other. Paying a credit card, the Bill left / Minimum / All outstanding buttons now sit cleanly under the amount instead of behind the Note box.
+
 ## 3.11.0
 - Laptop dashboard: Analysis opens on a new Dashboard tab on wide screens — headline numbers with 7-month bars, money in vs out with saving %, where it went (ring chart, click for details), 6-month spending calendar, when you spend (weekday × time of day), top payees, budgets with today's pace line, and 6-month trends for your top categories. Phone unchanged.
 - The installed app can now turn sideways (orientation: any), for laptops and tablets.

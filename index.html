@@ -1329,6 +1329,9 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .one-amt .cur{display:inline-block;width:3px;height:38px;margin-left:4px;border-radius:2px;background:var(--accent);animation:oneBlink 1s steps(1) infinite}
 @keyframes oneBlink{50%{opacity:0}}
 .one-body .tf-sub{min-height:0}
+.one-body>*{flex-shrink:0}
+.one-body .tf-sub .chips{justify-content:center;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.one-body .tf-sub .chip small{margin-left:4px;font-weight:800}
 .one-in{flex-shrink:0;margin-top:6px;height:44px!important;min-height:0!important;border-radius:14px!important}
 .one-more{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-weight:700;margin-top:2px}
 .one-foot{flex-direction:column!important;gap:8px!important;padding:6px 12px 10px!important}
@@ -1475,7 +1478,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.11.0';
+const APP_VERSION = '3.11.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
