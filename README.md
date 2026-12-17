@@ -32,6 +32,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.11.0
+- Laptop dashboard: Analysis opens on a new Dashboard tab on wide screens — headline numbers with 7-month bars, money in vs out with saving %, where it went (ring chart, click for details), 6-month spending calendar, when you spend (weekday × time of day), top payees, budgets with today's pace line, and 6-month trends for your top categories. Phone unchanged.
+- The installed app can now turn sideways (orientation: any), for laptops and tablets.
+
 ## 3.10.1
 - Restored the offline service worker (it had been left empty since 3.8.3), so Hisaab opens without internet again.
 
