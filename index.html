@@ -1385,7 +1385,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.9.0';
+const APP_VERSION = '3.9.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5258,17 +5258,25 @@ async function fbInit() {
   try { await fbLoadScripts(); } catch (e) { throw new Error('Could not reach Google. Check your internet connection and try again.'); }
   fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CFG);
   firebase.auth().onAuthStateChanged(u => { fbUser = u; if (u && PROF.fbOn) fbStart(); else if (!u) { fbStop(); if (PROF.fbOn) { fbState = 'signin'; refreshAccount(); } } });
-  try { await firebase.auth().getRedirectResult(); } catch (e) {}
+  firebase.auth().getRedirectResult().catch(() => {});
   return fbApp;
 }
+const fbPreload = () => { if (!fbApp && navigator.onLine) fbInit().catch(() => {}); };
 async function syncTurnOn() {
   try {
-    fbState = 'connecting'; refreshAccount(); toast('Opening Google sign-in…', 4000);
-    await fbInit(); PROF.fbOn = true; await saveProf();
+    if (!fbApp) { fbState = 'connecting'; refreshAccount(); toast('Getting Google sign-in ready…', 4000); await fbInit(); }
+    PROF.fbOn = true; saveProf();
     if (fbUser) return fbStart();
     const prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-    try { await firebase.auth().signInWithPopup(prov); } catch (e) { if (/popup|operation-not-supported|cancelled-popup/i.test(e.code || '')) await firebase.auth().signInWithRedirect(prov); else throw e; }
-  } catch (e) { fbState = 'error'; fbErr = e.code === 'auth/popup-closed-by-user' ? 'Sign-in was closed before it finished.' : (e.message || String(e)); PROF.fbOn = !!fbUser; saveProf(); refreshAccount(); toast('Sync did not start. ' + fbErr, 8000); }
+    try { await firebase.auth().signInWithPopup(prov); } // called straight from the tap, so the browser lets the Google window open
+    catch (e) {
+      const c = e.code || '';
+      if (/popup-blocked/.test(c)) { PROF.fbOn = false; saveProf(); fbState = 'off'; refreshAccount(); return toast('Your browser stopped the Google window. Tap the sync button once more.', 7000); }
+      if (/popup-closed|cancelled-popup/.test(c)) { PROF.fbOn = false; saveProf(); fbState = 'off'; refreshAccount(); return toast('Sign-in was closed before it finished.'); }
+      if (/operation-not-supported/.test(c)) return firebase.auth().signInWithRedirect(prov);
+      throw e;
+    }
+  } catch (e) { fbState = 'error'; fbErr = (e.code ? e.code.replace('auth/', '') + ': ' : '') + (e.message || String(e)); PROF.fbOn = !!fbUser; saveProf(); refreshAccount(); toast('Sync did not start. ' + fbErr, 9000); }
 }
 async function syncTurnOff() {
   if (!(await confirmBox('Stop syncing on this device? Your entries stay here, and your other devices keep their copy.', 'Stop sync', false))) return;
@@ -6631,7 +6639,7 @@ const A = {
   tfClaim: () => { TF.claimOn = !TF.claimOn; if (TF.claimOn) { TF.emiOn = false; TF.repOn = false; } refreshTx(); },
   tfDup: () => { const f = TF; finalizeAmount(); const keep = { amountStr: f.amountStr, accountId: f.accountId, toAccountId: f.toAccountId, catId: f.catId, subId: f.subId, payee: f.payee, notes: f.notes, taxTag: f.taxTag, cur: f.cur, fxRate: f.fxRate, fxFeeOn: f.fxFeeOn, fxFee: f.fxFee, fxManual: f.cur !== 'INR', panel: null }, ty = f.type;
     closeSheet(); setTimeout(() => { openTx(newForm(ty, keep)); toast('Copy ready with today\'s date. Change anything, then Save'); }, 280); },
-  accountSheet: () => { const w = openSheet(accountHTML(), { cls: 'tall' }); w._kind = 'account'; if (S.settings.driveClientId || PROF.gcid) loadGis().catch(() => {}); },
+  accountSheet: () => { fbPreload(); const w = openSheet(accountHTML(), { cls: 'tall' }); w._kind = 'account'; if (S.settings.driveClientId || PROF.gcid) loadGis().catch(() => {}); },
   profSwitch: b => switchProfile(b.dataset.id),
   profEdit: b => { const p = b.dataset.id ? PROF.list.find(x => x.id === b.dataset.id) : null; PF = p ? { id: p.id, name: p.name, icon: p.icon || '👤' } : { id: null, name: PROF.list.length === 1 ? 'Office' : '', icon: PROF.list.length === 1 ? '💼' : '👤', copyCats: true };
     const w = openSheet(profFormHTML(), { onClose: () => { PF = null; } }); w._kind = 'profform'; },
@@ -6648,7 +6656,7 @@ const A = {
     await DB.del('kv', stateKey(p.id)).catch(() => {}); PROF.list = PROF.list.filter(x => x.id !== p.id); await saveProf(); closeSheet(); refreshAccount(); render(); toast(`${p.name} deleted`); },
   syncOn: () => syncTurnOn(),
   syncOff: () => syncTurnOff(),
-  welcomeSync: () => { closeSheet(); syncTurnOn(); },
+  welcomeSync: () => { syncTurnOn(); },
   googleSignIn: () => googleSignIn(),
   googleSignOut: async () => { if (!(await confirmBox('Sign out of Google? Your data stays on this device. Backups already in your Drive stay there.', 'Sign out', false))) return; PROF.account = null; PROF.pending = false; clearTimeout(cloudTimer); driveToken = ''; await saveProf(); refreshAccount(); render(); toast('Signed out'); },
   cloudNow: async () => { if (!PROF.account) return googleSignIn(); try { await getDriveToken(); } catch (e) { return toast(e.message === DRIVE_TICK_MSG ? e.message : 'Google sign-in did not finish. ' + e.message, 9000); } cloudSave(true); },
@@ -7025,6 +7033,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (LK.on && !LK.forgot) { if (/^\d$/.test(e.key)) { lockKey(e.key); e.preventDefault(); } else if (e.key === 'Backspace') { lockKey('del'); e.preventDefault(); } return; } if (e.key === 'Enter' && e.target.id === 'cfNewSub') { e.preventDefault(); A.cfAddSub(); } if (e.key === 'Enter' && e.target.id === 'newSubName') { e.preventDefault(); A.tfAddSub(); } });
 
 function showWelcome() {
+  fbPreload();
   openSheet(`<div class="welcome"><div class="logo">${logoSVG()}</div><h2>Welcome to Hisaab</h2>
     <p>Track every rupee across cash, bank, cards and loans. Everything stays on this phone, and you can back it up to Google Drive any time.</p>
     <ul><li>Expenses, income, transfers and EMIs</li><li>Budgets with warnings at 80%</li><li>Daily, weekly and monthly averages</li><li>Ask AI about your spending, lend &amp; borrow, Excel reports</li></ul>

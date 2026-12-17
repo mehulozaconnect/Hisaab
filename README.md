@@ -28,6 +28,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.9.1
+- Sync sign-in: Google's window now opens straight from your tap (the sign-in code loads in advance), so browsers no longer block it. If one still does, Hisaab says so instead of doing nothing.
+
 ## 3.9.0
 - Phone & laptop sync: More › your name › "Turn on sync". Sign in with Google and Hisaab keeps the same entries, accounts, categories, budgets, EMIs, bills, goals and profiles on every device, live. Uses the Firebase project Dayline already uses (its own section, readable only by your account). On a new laptop, the welcome screen has "I use Hisaab on my phone: sync it here". Bill photos, PIN and theme stay on each device.
 - Autopay entries now get a fixed ID, so two synced devices can't record the same autopay twice.
