@@ -436,6 +436,7 @@ a.chip{text-decoration:none}
 .mini-lock{align-items:center;text-align:center;padding-top:60px;color:var(--muted)}
 .mini-lock b{color:var(--ink);font-size:16px}
 .tx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.catrow,.catrow *,.cbar,.ctile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body.selecting #fab{display:none}
 body.selecting .tx{position:relative;padding-left:44px}
 body.selecting .tx::before{content:"";position:absolute;left:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:7px;border:2px solid var(--line-strong,var(--muted));box-sizing:border-box}
@@ -1375,7 +1376,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.8.2';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4330,7 +4331,28 @@ function vsUsualHTML() {
   return `<section class="sec"><div class="sec-h"><h2>This month vs your usual</h2><span class="small muted" style="font-weight:700">usual = avg of last ${pm.length} month${pm.length > 1 ? 's' : ''}</span></div><div class="card pad" style="padding-block:4px">${rows.map(r => {
     const over = r.now > r.avg, p = r.avg > 0 ? Math.min(100, r.now / r.avg * 100) : 100;
     const right = r.avg < 1 ? '<span class="st-warn">new</span>' : over ? `<span class="st-over">▲ ${Math.round((r.now / r.avg - 1) * 100)}%</span>` : `<span class="muted">${rupees(r.avg - r.now)} left</span>`;
-    return `<div class="catrow" style="cursor:default">${catIcon(r.c, true)}<span><span class="nm"><span>${esc(r.c.name)}</span><span class="num">${rupees(r.now)}</span></span><span class="bar${over ? ' over' : ''}" style="display:block;margin:5px 0 3px"><i style="width:${p.toFixed(1)}%"></i></span><span class="small muted" style="font-weight:600">usual ${rupees(r.avg)} a month</span></span><span class="small num" style="font-weight:800">${right}</span></div>`; }).join('')}</div></section>`;
+    return `<button class="catrow" data-act="catDetail" data-id="${r.c.id}">${catIcon(r.c, true)}<span><span class="nm"><span>${esc(r.c.name)}</span><span class="num">${rupees(r.now)}</span></span><span class="bar${over ? ' over' : ''}" style="display:block;margin:5px 0 3px"><i style="width:${p.toFixed(1)}%"></i></span><span class="small muted" style="font-weight:600">usual ${rupees(r.avg)} a month</span></span><span class="small num" style="font-weight:800">${right}</span></button>`; }).join('')}</div></section>`;
+}
+function catDetailHTML(cid) {
+  const c = catById(cid); if (!c) return head('Category') + '<div class="sh-body"></div>';
+  const td = today(), mk = td.slice(0, 7), pm = usualMonths(td), lumps = lumpIds(), from = mk + '-01';
+  const all = S.txns.filter(t => t.type === 'expense' && t.catId === cid && t.date >= from && t.date <= td).sort(sortTx);
+  const counted = all.filter(t => !(t.emiId || t.billId || t.feeFor || lumps.has(t.id))), other = all.filter(t => !counted.includes(t));
+  const now = counted.reduce((s, t) => s + t.amount, 0), prev = pm.map(m => ({ m, v: (monthCatTotals(m, null, lumps)[cid] || { total: 0 }).total }));
+  const avg = prev.length ? prev.reduce((s, x) => s + x.v, 0) / prev.length : 0, diff = now - avg;
+  const subs = {}; counted.forEach(t => { const k = t.subId || ''; (subs[k] ||= { n: subName(c, t.subId) || 'No sub-category', v: 0, k: 0 }); subs[k].v += t.amount; subs[k].k++; });
+  const sr = Object.values(subs).sort((a, b) => b.v - a.v), smax = Math.max(1, ...sr.map(x => x.v));
+  const big = counted.slice().sort((a, b) => b.amount - a.amount)[0];
+  const months = [...prev.slice().reverse(), { m: mk, v: now, cur: 1 }], mmax = Math.max(1, ...months.map(x => x.v));
+  const col = esc(c.color || 'var(--accent)');
+  let h = head(`${c.icon || ''} ${c.name}`) + `<div class="sh-body">
+    <div class="tiles2"><div class="ctile t-exp"><span>${MONTHS[+mk.slice(5) - 1]} so far</span><b class="num">${money(now)}</b></div><div class="ctile t-acc"><span>Usual a month</span><b class="num">${money(Math.round(avg))}</b></div></div>
+    ${avg >= 1 ? `<p class="small" style="margin:2px 2px 0;font-weight:700">${diff > 0 ? `<span class="st-over">${money(Math.round(diff))} more</span> than usual` : `<span class="st-ok">${money(Math.round(-diff))} less</span> than usual`}${big && big.amount >= now * .4 && counted.length > 1 ? ` · one entry, <b>${esc(txTitle(big))}</b>, is ${Math.round(big.amount / now * 100)}% of it` : ''}</p>` : ''}
+    <section class="sec"><div class="sec-h"><h2>Month by month</h2></div><div class="card pad cbars">${months.map(x => `<div class="cbar"><span class="cl">${MONTHS[+x.m.slice(5) - 1].slice(0, 3)}${x.cur ? ' (now)' : ''}</span><span class="cb"><i style="width:${(x.v / mmax * 100).toFixed(1)}%;--c:${x.cur ? col : 'var(--muted)'}"></i></span><b class="num">${money(Math.round(x.v))}</b></div>`).join('')}</div></section>`;
+  if (sr.length) h += `<section class="sec"><div class="sec-h"><h2>Where it went</h2><span class="small muted" style="font-weight:700">${counted.length} entr${counted.length === 1 ? 'y' : 'ies'}</span></div><div class="card pad cbars">${sr.map(x => `<div class="cbar"><span class="cl">${esc(x.n)}<small class="muted"> ×${x.k}</small></span><span class="cb"><i style="width:${(x.v / smax * 100).toFixed(1)}%;--c:${col}"></i></span><b class="num">${money(x.v)}</b></div>`).join('')}</div></section>`;
+  h += `<section class="sec"><div class="sec-h"><h2>Entries this month</h2><span class="small muted" style="font-weight:700">biggest first · tap to edit</span></div>${counted.length ? `<div class="card txlist">${counted.slice().sort((a, b) => b.amount - a.amount).map(txRow).join('')}</div>` : '<p class="muted small">None</p>'}</section>`;
+  if (other.length) h += `<section class="sec"><div class="sec-h"><h2>Not counted above</h2><span class="small muted" style="font-weight:700">EMIs, bills, one-offs</span></div><div class="card txlist">${other.map(txRow).join('')}</div></section>`;
+  return h + '</div>';
 }
 
 /* ---------------- quick add ---------------- */
@@ -6726,6 +6748,7 @@ const A = {
   txType: b => { ui.txType = b.dataset.v; render(); },
   period: b => { ui.statsPeriod = b.dataset.v; ui.expandCat = ''; render(); },
   anTab: b => { ui.anTab = b.dataset.v; ui.expandCat = ''; render(); window.scrollTo(0, 0); },
+  catDetail: b => { openSheet(catDetailHTML(b.dataset.id), { cls: 'tall' }); },
   expandCat: b => { ui.expandCat = ui.expandCat === b.dataset.id ? '' : b.dataset.id; render(); },
   theme: b => { S.settings.theme = b.dataset.v; save(); applyTheme(); render(); },
   exportSheet: () => { exportPreset(ui.tab === 'txns' && ui.txMonth !== 'all' ? 'month' : 'month'); if (ui.tab === 'txns' && ui.txMonth !== 'all') { EX.from = ui.txMonth + '-01'; EX.to = monthEnd(ui.txMonth); EX.preset = ui.txMonth === today().slice(0, 7) ? 'month' : ''; }

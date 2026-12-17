@@ -25,6 +25,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.8.2
+- Analysis › "This month vs your usual": tap any category to open its full breakdown — this month vs usual, a month-by-month bar, spending by sub-category, and every entry (biggest first, tap to edit). EMIs, bills and one-offs are listed separately. Long-pressing these rows no longer selects the text.
+
 ## 3.8.1
 - One-screen entry: only your 4 most-used accounts show (+N more for the rest). New "Find item" box searches every category and sub-category at once (type "butt" → Butter · Food & Dining), and a Recent row shows your last 8 items for one tap. The Paid to / note box no longer gets cut off and scrolls into view when tapped.
 
