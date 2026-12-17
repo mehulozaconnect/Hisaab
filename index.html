@@ -1367,6 +1367,48 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 .one-body{padding-bottom:36px!important}
 .one-item{flex-shrink:0;height:44px!important;min-height:0!important;border-radius:14px!important;font-size:15px!important}
 .one-hits button small{font-weight:600;color:var(--muted)}
+
+/* ---------- laptop & desktop: full-screen layout with a side bar (like Dayline) ---------- */
+.only-desk{display:none!important}
+@media (min-width:1000px){
+  :root{--side:252px}
+  .only-desk{display:revert!important}
+  #tabbar{top:0;bottom:0;right:auto;width:var(--side);border-top:0!important;border-right:1px solid var(--line);padding:0;display:flex;background:var(--surface)!important}
+  #tabbar .in{max-width:none;width:100%;height:100%;margin:0;display:flex!important;flex-direction:column;gap:4px;padding:22px 14px 18px}
+  #tabbar .sb-brand{display:flex!important;align-items:center;gap:10px;padding:2px 10px 20px;font:800 24px var(--f-display);letter-spacing:-.02em;color:var(--ink)}
+  #tabbar .sb-brand svg{width:38px;height:38px;border-radius:11px}
+  #tabbar .sb-add{display:flex!important;align-items:center;justify-content:center;gap:8px;flex-direction:row;margin:0 0 16px!important;min-height:48px;border-radius:14px!important;background:var(--accent)!important;color:var(--accent-ink)!important;font-size:15px!important;font-weight:800!important;box-shadow:none!important}
+  #tabbar .sb-add:hover{filter:brightness(1.08)}
+  #tabbar .sb-add kbd{font:700 11px var(--f-body,inherit);opacity:.7;border:1px solid currentColor;border-radius:5px;padding:0 5px}
+  #tabbar button[data-act=tab]{flex-direction:row;justify-content:flex-start;gap:14px;height:46px;flex:none;padding:0 14px;border-radius:12px!important;font-size:15px!important;font-weight:700!important;color:var(--ink)!important;opacity:.78;box-shadow:none!important}
+  #tabbar button[data-act=tab]:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;opacity:1}
+  #tabbar button[data-act=tab].on{background:color-mix(in srgb,var(--accent) 14%,transparent)!important;color:var(--accent)!important;opacity:1;box-shadow:none!important}
+  #tabbar .sb-foot{display:flex!important;flex-direction:column;gap:4px;margin-top:auto;padding:12px 12px 0;border-top:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted)}
+  #tabbar .sb-foot b{color:var(--ink);font-size:13.5px}
+  #fab{display:none!important}
+  #app{max-width:none;margin:0 0 0 var(--side);padding:0 48px 140px}
+  #view{max-width:880px;margin:0 auto;padding-inline:0!important}
+  #view.wide{max-width:1180px}
+  .top{margin-inline:0!important;padding-inline:0!important;padding-block:26px 14px!important}
+  .qdock{left:var(--side)!important;right:0!important;width:min(880px,calc(100% - var(--side) - 96px))!important;padding:0!important;bottom:22px!important}
+  .qdock::before{inset:-14px -40px -22px}
+  #toast{left:calc(50% + var(--side) / 2);bottom:104px}
+  #selbar{left:var(--side);bottom:96px}
+  /* home: summary on the left, cards on the right */
+  .h2{grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);align-items:start;gap:18px 22px}
+  .h2>.h2-hero{grid-column:1;grid-row:1 / span 6}
+  .h2>*:not(.h2-hero){grid-column:2}
+  .h2-v{font-size:72px}
+  /* sheets become centred windows */
+  .sheet-wrap{align-items:center;padding:4vh 24px}
+  .sheet{max-width:600px;border-radius:22px;max-height:92vh;transform:translateY(24px);opacity:0;transition:transform .2s,opacity .2s}
+  .sheet-wrap.open .sheet{opacity:1}
+  .sheet.tall{height:min(92vh,900px)}
+  .sheet.full{max-width:620px;height:min(92vh,940px)!important;border-radius:22px!important}
+  .sheet .sh-foot{border-radius:0 0 22px 22px}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:10px;border:2px solid var(--bg)}
+}
+@media (min-width:1400px){ :root{--side:272px} #app{padding-inline:64px} }
 </style>
 </head>
 <body>
@@ -1385,7 +1427,7 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 
 <script>
 'use strict';
-const APP_VERSION = '3.9.2';
+const APP_VERSION = '3.10.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1661,6 +1703,7 @@ function noBar(html) {
     return `<textarea rows="1" wrap="off" enterkeyhint="done" autocomplete="off"${a}>${val}</textarea>`;
   }).replace(/<datalist\b[\s\S]*?<\/datalist>/g, '');
 }
+document.addEventListener('keydown', e => { if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey && !sheets.length && !e.target.closest?.('input,textarea,select,[contenteditable]') && innerWidth >= 1000) { e.preventDefault(); A.newTx(); } });
 document.addEventListener('keydown', e => { const el = e.target; if (e.key !== 'Enter' || !el.matches?.('textarea.one-line')) return; e.preventDefault();
   el.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(() => { if (document.activeElement === el && !['cfNewSub', 'newSubName'].includes(el.id)) el.blur(); }, 0); });
 document.addEventListener('input', e => { const el = e.target; if (el.matches?.('textarea.one-line') && /[\r\n]/.test(el.value)) { const p = el.selectionStart; el.value = el.value.replace(/[\r\n]+/g, ' '); try { el.setSelectionRange(p, p); } catch (er) {} } }, true);
@@ -1704,7 +1747,9 @@ function render() {
   const v = $('#view');
   const html = ({ home: viewHome, txns: viewTxns, stats: viewStats, budgets: viewBudgets, more: viewMore })[ui.tab]();
   v.innerHTML = noBar(['home', 'stats', 'budgets'].includes(ui.tab) ? foldSections(html, ui.tab, ui.tab === 'home' ? ui.sums || {} : {}) : html);
-  $('#tabbar .in').innerHTML = TABS.map(([id, label, icon]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-current="${ui.tab === id ? 'page' : 'false'}">${ic(icon, 22)}<span>${label}</span></button>`).join('');
+  $('#tabbar .in').innerHTML = `<div class="sb-brand only-desk">${logoSVG('sbl')}<span>Hisaab</span></div><button class="sb-add only-desk" data-act="newTx">${ic('plus', 20)} Add entry <kbd>N</kbd></button>` + TABS.map(([id, label, icon]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-current="${ui.tab === id ? 'page' : 'false'}">${ic(icon, 22)}<span>${label}</span></button>`).join('') +
+    `<div class="sb-foot only-desk"><b>${esc((curProfile().icon || '') + ' ' + curProfile().name)}</b><span>${PROF.fbOn && typeof fbUser !== 'undefined' && fbUser ? (fbState === 'on' ? '● Synced with your phone' : fbState === 'offline' ? 'Offline · will sync later' : 'Sync: ' + fbState) : 'Only on this device'}</span><span>Hisaab ${APP_VERSION}</span></div>`;
+  v.classList.toggle('wide', ui.tab === 'home');
   $('#fab').innerHTML = ic('plus', 26);
   if (ui.tab === 'txns') bindTxSearch();
   if (SEL) markSel();
@@ -5186,7 +5231,7 @@ function accountHTML() {
     <p class="small muted" style="margin:0;font-weight:600">Each profile is a separate set of books with its own accounts, categories, budgets and entries, for example one for personal money and one for office expenses. Switch from the name under “Hisaab” on Home. Backups include every profile.</p></section>`;
   return h + '</div>';
 }
-const refreshAccount = () => { const s = sheets.find(x => x.wrap._kind === 'account'); if (s) setSheet(s.wrap, accountHTML()); };
+const refreshAccount = () => { const s = sheets.find(x => x.wrap._kind === 'account'); if (s) setSheet(s.wrap, accountHTML()); if (innerWidth >= 1000 && S) { const f = document.querySelector('#tabbar .sb-foot span'); if (f) f.textContent = PROF.fbOn && fbUser ? (fbState === 'on' ? '● Synced with your phone' : fbState === 'offline' ? 'Offline · will sync later' : 'Sync: ' + fbState) : 'Only on this device'; } };
 let PF = null;
 function profFormHTML() {
   const canDel = PF.id && PF.id !== PROF.active && PROF.list.length > 1;
