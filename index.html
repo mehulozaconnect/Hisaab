@@ -1483,7 +1483,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.11.2';
+const APP_VERSION = '3.11.3';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2193,7 +2193,7 @@ function viewHome() {
     'Running EMIs': `${emis.length} running${emis.some(e => e.leftAmt) ? ' · ' + rupees(emis.reduce((s, e) => s + e.leftAmt, 0)) + ' left' : ''}`, Today: todayN ? pl(todayN, 'entry').replace('entrys', 'entries') : 'nothing yet' };
   return h;
 }
-function isBackupDue() { return S.settings.backupReminder && !S.settings.sample && S.txns.length > 0 && Date.now() - (S.settings.lastBackup || 0) > 20 * 3600e3; }
+function isBackupDue() { return S.settings.backupReminder && !(PROF.fbOn && !S.settings.driveClientId && !PROF.account) && !S.settings.sample && S.txns.length > 0 && Date.now() - (S.settings.lastBackup || 0) > 20 * 3600e3; }
 function backupBanner() {
   if (ui.folderPending) return `<div class="banner">${ic('folder')}<div><p>Save today's backup to your chosen folder.</p><div class="acts"><button class="btn sm primary" data-act="folderGrant">Save now</button></div></div></div>`;
   if (!isBackupDue()) return '';

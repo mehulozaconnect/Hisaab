@@ -35,6 +35,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.11.3
+- A synced device that never set up Google Drive (e.g. the laptop) no longer shows the daily backup reminder — the phone keeps making the backup and sync keeps the data in the cloud.
+
 ## 3.11.2
 - Home › Next 7 days: the "bills, EMIs, salary" caption is now an "All bills & EMIs ›" button that opens the full list.
 - Tapping or long-pressing text anywhere no longer selects it (no more Google search pop-ups); typing boxes still work normally.
