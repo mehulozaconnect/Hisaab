@@ -1465,6 +1465,12 @@ input[type=search],select,.field input,.field textarea{border-radius:999px;borde
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .h2-all{background:none;border:0;padding:4px 0;color:var(--accent);font:700 13px var(--f-body,inherit);cursor:pointer}
+
+.one-btns{display:flex;gap:10px;align-items:stretch}
+.one-btns .one-save{flex:1;margin:0}
+.one-btns .one-again{flex:0 0 auto;padding-inline:16px;white-space:nowrap;border-radius:inherit}
+.one-l span{font-weight:600;opacity:.7;text-transform:none;letter-spacing:0}
+.one-what{margin-top:0!important}
 </style>
 </head>
 <body>
@@ -1483,7 +1489,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.11.3';
+const APP_VERSION = '3.12.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2968,7 +2974,7 @@ async function saveTx(again) {
   if (oldReceipt) releaseReceipt(oldReceipt);
   save();
   const warn = base.type === 'expense' && !isClaim ? budgetWarning(base.catId, f.emiOn ? (f.emiFirst || f.date) : f.date) : '';
-  const keep = { accountId: base.accountId };
+  const keep = { accountId: base.accountId, ...(again && base.type !== 'transfer' ? { catId: f.catId, subId: f.subId, date: f.date } : {}), ...(again && base.type === 'transfer' ? { toAccountId: f.toAccountId, date: f.date } : {}) };
   if (f.receiptUrl) URL.revokeObjectURL(f.receiptUrl); f.receiptUrl = '';
   let spikeMsg = '';
   if (base.type === 'expense' && !isClaim && f.date.slice(0, 7) === today().slice(0, 7)) { const sp = spikeAlerts().find(a => a.cid === base.catId && a.level === 'over'); if (sp && !(S.settings.spikeToasted || {})[sp.key]) { (S.settings.spikeToasted ||= {})[sp.key] = 1; spikeMsg = `Saved. ${spikeText(sp)[0]} this month. ${sp.left > 0 ? `Try to stop ${sp.drv || sp.c.name} spending for the rest of the month.` : ''}`; save(); } }
@@ -5114,6 +5120,7 @@ function oneHTML() {
   if (t === 'transfer') { const A2 = few(tos, f.toAccountId, 'toAll'); h += `<div class="one-l">To</div><div class="one-row">${A2.L.map(a => chipA(a, f.toAccountId === a.id, 'oneTo')).join('')}${A2.more ? `<button class="one-chg" data-act="oneMore" data-k="toAll">+${A2.more} more</button>` : ''}</div>`; }
   h += `<div class="one-l">Amount</div><div class="one-amt t-${t}"><span id="tfAmountText" class="num">${amtDisplay(f)}</span><i class="cur"></i></div>
     <div class="tf-sub"><div class="calc" id="tfCalc">${amountCalcText(f.amountStr)}</div><div class="fxline" id="tfFx"${f.cur === 'INR' ? ' hidden' : ''}>${fxLineHTML()}</div>${cardPayChips()}</div>`;
+  h += `<div class="one-l">${t === 'income' ? 'From whom' : t === 'transfer' ? 'Note' : 'What did you buy?'} <span>· optional</span></div><input type="text" id="tfPayee" class="one-in one-what" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'e.g. salary, client name' : t === 'transfer' ? 'e.g. card bill, ATM' : 'e.g. tea powder, milk, DMart'}" autocomplete="off" enterkeyhint="done"><div class="sugg" id="tfPayeeSugg" hidden></div>`;
   if (t !== 'transfer') {
     if (!f.subId || f.catOpen || f.subOpen) {
       const seen = new Set(), rec = [];
@@ -5126,10 +5133,9 @@ function oneHTML() {
       if (sel && !f.subOpen) h += `<div class="one-l">Sub-category</div><div class="one-row"><button class="on" data-act="oneSubOpen">${esc(sel.name)}</button><button class="one-chg" data-act="oneSubOpen">Change ${ic('chevR', 13)}</button></div>`;
       else h += `<div class="one-l">Sub-category${subs.length > SHOW ? ` <span>· ${subs.length}, most used first</span>` : ''}</div><div class="one-row one-subs">${subs.length > 10 ? `<input type="search" class="one-find" placeholder="Search ${esc(c.name)}…" aria-label="Search sub-categories" autocomplete="off">` : ''}<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="" data-nm="none">None</button>${subs.map((x, i) => `<button class="${f.subId === x.id ? 'on' : ''}${i >= SHOW && !f.subAll && f.subId !== x.id ? ' xtra' : ''}" data-act="oneSub" data-id="${x.id}" data-nm="${esc(x.name.toLowerCase())}">${esc(x.name)}</button>`).join('')}${subs.length > SHOW && !f.subAll ? `<button class="one-chg one-moresub" data-act="oneSubAll">+${subs.length - SHOW} more</button>` : ''}</div>`; }
   }
-  h += `<input type="text" id="tfPayee" class="one-in" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'Received from (optional)' : t === 'transfer' ? 'Note (optional)' : 'Paid to (optional), e.g. DMart'}" autocomplete="off"><div class="sugg" id="tfPayeeSugg" hidden></div>
-    <button class="link small one-more" data-act="oneClassic">More options: photo, repeat, split, notes ${ic('chevR', 13)}</button></div>`;
+  h += `<button class="link small one-more" data-act="oneClassic">More options: photo, repeat, split, notes ${ic('chevR', 13)}</button></div>`;
   h += `<div class="sh-foot one-foot"><div class="one-kp">${K('7')}${K('8')}${K('9')}${K('/', '÷', 'op')}${K('4')}${K('5')}${K('6')}${K('*', '×', 'op')}${K('1')}${K('2')}${K('3')}${K('-', '−', 'op')}${K('.', '.')}${K('0')}${K('del', ic('del', 22), 'del')}${K('+', '+', 'op')}</div>
-    <button class="btn primary block one-save" data-act="saveTx">${ic('check', 18)} ${f.id ? 'Save changes' : t === 'income' ? 'Add income' : t === 'transfer' ? 'Save transfer' : 'Add expense'}</button></div>`;
+    <div class="one-btns">${f.id ? '' : `<button class="btn ghost one-again" data-act="saveTx" data-again="1">${ic('plus', 17)} Save &amp; new</button>`}<button class="btn primary block one-save" data-act="saveTx">${ic('check', 18)} ${f.id ? 'Save changes' : t === 'income' ? 'Add income' : t === 'transfer' ? 'Save transfer' : 'Add expense'}</button></div></div>`;
   return h;
 }
 function txFormHTML() {

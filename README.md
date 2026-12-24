@@ -36,6 +36,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.12.0
+- Add-entry screen: a "What did you buy?" box now sits right under the amount (e.g. tea powder, milk, DMart), always visible above the keypad. Typing a name you've used before fills the category for you.
+- New "Save & new" button next to Add expense: saves and opens a fresh entry with the same account, category, sub-category and date — just type the next amount and item.
+
 ## 3.11.3
 - A synced device that never set up Google Drive (e.g. the laptop) no longer shows the daily backup reminder — the phone keeps making the backup and sync keeps the data in the cloud.
 
