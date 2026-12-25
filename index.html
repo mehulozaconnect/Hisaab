@@ -1471,6 +1471,13 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 .one-btns .one-again{flex:0 0 auto;padding-inline:16px;white-space:nowrap;border-radius:inherit}
 .one-l span{font-weight:600;opacity:.7;text-transform:none;letter-spacing:0}
 .one-what{margin-top:0!important}
+
+.h2-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.h2-m{display:grid;justify-items:start;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-align:left;color:var(--ink);cursor:pointer}
+.h2-m span{font-size:20px;line-height:1}.h2-m small{font-size:12px;font-weight:700;color:var(--muted)}.h2-m b{font:800 19px var(--f-display);letter-spacing:-.01em}
+.h2-m.owe b{color:var(--expense)}
+.one-usual button{font-size:15px}
+.one-other{align-self:flex-start;margin-top:2px}
 </style>
 </head>
 <body>
@@ -1489,7 +1496,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.13.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2046,10 +2053,17 @@ function oneGlide(to) { requestAnimationFrame(() => { const b = TFw && $('.sh-bo
   const el = $(to, TFw); if (!el) return; const lab = el.previousElementSibling || el; b.scrollTo({ top: Math.max(0, lab.offsetTop - b.offsetTop - 8), behavior: 'smooth' }); }); }
 
 // find any item (sub-category) across all categories from one box
-document.addEventListener('input', e => { if (!e.target.classList?.contains('one-item') || !TF) return; const q = e.target.value.trim().toLowerCase(), box = e.target.nextElementSibling; if (!box) return;
+let whatT = null;
+document.addEventListener('input', e => { if (!e.target.classList?.contains('one-what') || !TF || TF.type === 'transfer') return; clearTimeout(whatT); const v = e.target.value;
+  whatT = setTimeout(() => { if (!TF || (TF.subId && !TF.autoPicked && !TF.catOpen && !TF.subOpen) || v.trim().length < 3) return; const m = learnedCat(v.trim(), TF.type); if (!m || !m.subId || !catById(m.catId) || (TF.catId === m.catId && TF.subId === m.subId)) return;
+    TF.payee = v; TF.catId = m.catId; TF.subId = m.subId; TF.catOpen = TF.subOpen = TF.subAll = false; TF.autoPicked = true; refreshTx();
+    const el = $('#tfPayee'); if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(el.value.length, el.value.length); } }, 700); });
+document.addEventListener('input', e => { if (!e.target.classList?.contains('one-what') || !TF) return; const q = e.target.value.trim().toLowerCase(), box = $('#whatHits'); if (!box) return;
   if (!q) { box.hidden = true; box.innerHTML = ''; return; }
-  const hits = []; for (const c of S.categories.filter(c => c.type === TF.type && !c.archived)) { if (c.name.toLowerCase().includes(q)) hits.push([c, '']); for (const sb of c.subs || []) if (sb.name.toLowerCase().includes(q)) hits.push([c, sb.id]); }
-  box.hidden = false; box.innerHTML = hits.length ? hits.slice(0, 12).map(([c, sid]) => `<button data-act="onePick" data-c="${c.id}" data-s="${sid}">${esc(c.icon)} ${sid ? `${esc(subName(c, sid))} <small>· ${esc(c.name)}</small>` : esc(c.name)}</button>`).join('') : '<span class="muted small">No match. Pick a category below.</span>'; });
+  const hits = [], words = q.split(/\s+/).filter(w => w.length > 1), lc = q.length > 2 ? learnedCat(q, TF.type) : null, lcc = lc && catById(lc.catId);
+  if (lcc && lc.subId) hits.push([lcc, lc.subId, 1]);
+  for (const c of S.categories.filter(c => c.type === TF.type && !c.archived)) { const cn = c.name.toLowerCase(); if (words.some(w => cn.includes(w))) hits.push([c, '']); for (const sb of c.subs || []) { const sn = sb.name.toLowerCase(); if (words.some(w => sn.includes(w)) && !hits.some(h => h[1] === sb.id)) hits.push([c, sb.id]); } }
+  box.hidden = !hits.length; box.innerHTML = hits.slice(0, 8).map(([c, sid, mine]) => `<button data-act="onePick" data-c="${c.id}" data-s="${sid}">${mine ? '★ ' : esc(c.icon) + ' '}${sid ? `${esc(subName(c, sid))} <small>· ${esc(c.name)}</small>` : esc(c.name)}</button>`).join(''); });
 document.addEventListener('focusin', e => { if (e.target.id === 'tfPayee' && e.target.classList.contains('one-in')) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250); });
 let qpT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'qeIn') return; clearTimeout(qpT); qpT = setTimeout(() => { const el = $('#qePrev'), v = $('#qeIn')?.value || ''; if (!el) return; let h = ''; if (!QK('prev')) { el.hidden = true; return; } try { h = qePrevHTML(v); } catch (er) { h = ''; } el.innerHTML = h; el.hidden = !h; }, 160); });
@@ -2116,6 +2130,11 @@ function home2HTML(td, hb) {
     <div class="h2-s">${ref > 0 ? (left >= 0 ? `<b class="ok">${R(left)} left</b> for today` : `<b class="bad">${R(-left)} over</b> today's ${plan ? 'allowance' : 'usual'}`) : `${MONTHS[+mk.slice(5) - 1]}: ${R(mt.exp)}`}${t0.exp - ev >= 1 ? `<span class="h2-x">+ ${R(t0.exp - ev)} EMI, bills or savings today, kept out of this number</span>` : ''}</div></div>${ring}</div>
     ${healthHTML}
   </section>`;
+  // your money: wallet, bank, card dues
+  { const bl = balances(), A = activeAccounts(), sum = f => A.filter(f).reduce((x, a) => x + (bl[a.id] || 0), 0);
+    const cash = sum(a => a.type === 'cash' || a.type === 'wallet'), bank = sum(a => a.type === 'bank'), owed = -sum(a => a.type === 'credit');
+    const tile = (ico, k, v, cls = '') => `<button class="h2-m ${cls}" data-act="accountsSheet"><span>${ico}</span><small>${k}</small><b class="num">${hb ? '₹ ••••' : rupees(Math.round(v))}</b></button>`;
+    h += `<div class="h2-money">${tile('👛', 'Cash in wallet', cash)}${tile('🏦', 'In bank', bank)}${A.some(a => a.type === 'credit') ? tile('💳', 'Card dues', Math.max(0, owed), owed > 0 ? 'owe' : '') : ''}</div>`; }
   // three small cards
   const due = dueItems(td).filter(x => x.type !== 'income' && x.days <= 10)[0], cards = [];
   if (a.week || a.last) cards.push(`<button class="h2-pc" data-act="avgSheet"><small>Daily average</small><b class="num">${R(a.week)}</b><span class="${a.pct > 0 ? 'up' : 'dn'}">${a.pct === null ? 'this week' : `${a.pct > 0 ? '▲' : '▼'} ${Math.abs(a.pct)}% vs ${a.cmp === 'tm' ? 'this month' : MON[+a.lm.slice(5) - 1]}`}</span></button>`);
@@ -4975,7 +4994,16 @@ function scanSheetHTML() {
 
 /* ---------------- Home: today and the days before ---------------- */
 function learnedCat(payee, type) { const k = normKey(payee); if (!k) return null; const m = S.payeeMap[k]; if (m && m.type === type && catById(m.catId)) return m;
-  const t = S.txns.filter(x => x.type === type && x.catId && normKey(x.payee) === k).sort(sortTx)[0]; return t && catById(t.catId) ? { catId: t.catId, subId: t.subId } : null; }
+  const t = S.txns.filter(x => x.type === type && x.catId && normKey(x.payee) === k).sort(sortTx)[0]; if (t && catById(t.catId)) return { catId: t.catId, subId: t.subId };
+  const im = (S.itemMap || {})[itemKey(payee)]; if (im && catById(im.catId) && catById(im.catId).type === type) return { catId: im.catId, subId: im.subId || '' };
+  return fuzzyCat(payee, type); }
+// your own past entries whose name shares the words you typed ("tea" finds "Tea powder"), most used first
+function fuzzyCat(q, type) {
+  const W = normKey(q).split(/\s+/).filter(w => w.length > 2); if (!W.length) return null; const sc = {};
+  for (const x of S.txns) { if (x.type !== type || !x.catId || !x.payee) continue; const p = normKey(x.payee); if (!p) continue; const pw = p.split(/\s+/);
+    if (!(W.every(w => pw.some(v => v.startsWith(w))) || pw.every(v => v.length > 2 && W.some(w => w.startsWith(v))))) continue;
+    const c = catById(x.catId); if (!c || c.archived) continue; const k = x.catId + '|' + (x.subId || ''); (sc[k] ||= { catId: x.catId, subId: x.subId || '', n: 0 }).n++; }
+  const best = Object.values(sc).sort((a, b) => b.n - a.n)[0]; return best ? { catId: best.catId, subId: best.subId, n: best.n, fuzzy: true } : null; }
 function payeeSugg(el) {
   const box = $('#tfPayeeSugg'); if (!box) return; const q = el.value.trim().toLowerCase();
   if (q.length < 1) { box.hidden = true; return; }
@@ -5120,15 +5148,20 @@ function oneHTML() {
   if (t === 'transfer') { const A2 = few(tos, f.toAccountId, 'toAll'); h += `<div class="one-l">To</div><div class="one-row">${A2.L.map(a => chipA(a, f.toAccountId === a.id, 'oneTo')).join('')}${A2.more ? `<button class="one-chg" data-act="oneMore" data-k="toAll">+${A2.more} more</button>` : ''}</div>`; }
   h += `<div class="one-l">Amount</div><div class="one-amt t-${t}"><span id="tfAmountText" class="num">${amtDisplay(f)}</span><i class="cur"></i></div>
     <div class="tf-sub"><div class="calc" id="tfCalc">${amountCalcText(f.amountStr)}</div><div class="fxline" id="tfFx"${f.cur === 'INR' ? ' hidden' : ''}>${fxLineHTML()}</div>${cardPayChips()}</div>`;
-  h += `<div class="one-l">${t === 'income' ? 'From whom' : t === 'transfer' ? 'Note' : 'What did you buy?'} <span>· optional</span></div><input type="text" id="tfPayee" class="one-in one-what" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'e.g. salary, client name' : t === 'transfer' ? 'e.g. card bill, ATM' : 'e.g. tea powder, milk, DMart'}" autocomplete="off" enterkeyhint="done"><div class="sugg" id="tfPayeeSugg" hidden></div>`;
+  h += `<div class="one-l">${t === 'income' ? 'From whom' : t === 'transfer' ? 'Note' : 'What did you buy?'} <span>· optional</span></div><input type="text" id="tfPayee" class="one-in one-what" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'e.g. salary, client name' : t === 'transfer' ? 'e.g. card bill, ATM' : 'e.g. tea powder, milk, DMart'}" autocomplete="off" enterkeyhint="done"><div class="sugg" id="tfPayeeSugg" hidden></div>${t !== 'transfer' && (!f.subId || f.catOpen || f.subOpen) ? '<div class="one-row one-hits" id="whatHits" hidden></div>' : ''}`;
   if (t !== 'transfer') {
     if (!f.subId || f.catOpen || f.subOpen) {
       const seen = new Set(), rec = [];
-      for (const x of S.txns.filter(x => x.type === t && x.subId && !x.emiId).sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : (b.createdAt || 0) - (a.createdAt || 0))) { const k = x.catId + '|' + x.subId, c0 = catById(x.catId); if (seen.has(k) || !c0 || c0.archived || !subName(c0, x.subId)) continue; seen.add(k); rec.push([c0, x.subId]); if (rec.length >= 8) break; }
-      h += `<div class="one-l">Find item</div><input type="search" class="one-item" placeholder="Type: butter, milk, petrol, rent…" aria-label="Find an item" autocomplete="off"><div class="one-row one-hits" hidden></div>`;
-      if (rec.length) h += `<div class="one-l">Recent</div><div class="one-row">${rec.map(([c0, sid]) => `<button class="${f.catId === c0.id && f.subId === sid ? 'on' : ''}" data-act="onePick" data-c="${c0.id}" data-s="${sid}">${esc(c0.icon)} ${esc(subName(c0, sid))}</button>`).join('')}</div>`;
+      { const from = addDays(today(), -120), hr = +nowTime().slice(0, 2), sc = {};
+        for (const x of S.txns) { if (x.type !== t || !x.subId || x.emiId || x.billId || x.date < from) continue; const c0 = catById(x.catId); if (!c0 || c0.archived || !subName(c0, x.subId)) continue;
+          const k = x.catId + '|' + x.subId, h0 = +(x.time || '12:00').slice(0, 2), near = Math.abs(h0 - hr) <= 2 ? 1.6 : 1, fresh = x.date >= addDays(today(), -30) ? 1.5 : 1;
+          (sc[k] ||= [c0, x.subId, 0])[2] += near * fresh; }
+        Object.values(sc).sort((a, b) => b[2] - a[2]).slice(0, 12).forEach(([c0, sid]) => { seen.add(c0.id + '|' + sid); rec.push([c0, sid]); }); }
+      if (rec.length) h += `<div class="one-l">Your usual items <span>· tap one</span></div><div class="one-row one-usual">${rec.map(([c0, sid]) => `<button class="${f.catId === c0.id && f.subId === sid ? 'on' : ''}" data-act="onePick" data-c="${c0.id}" data-s="${sid}">${esc(c0.icon)} ${esc(subName(c0, sid))}</button>`).join('')}</div>`;
     }
-    h += `<div class="one-l">Category</div><div class="one-row one-cats">${(f.catId && !f.catOpen ? cats.filter(x => x.id === f.catId) : cats).map(x => `<button class="${f.catId === x.id ? 'on' : ''}" style="--c:${esc(x.color || '#8D99AE')}" data-act="oneCat" data-id="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}${f.catId && !f.catOpen ? `<button class="one-chg" data-act="oneCatOpen">Change ${ic('chevR', 13)}</button>` : ''}</div>`;
+    const hideCats = !f.catId && !f.catOpen && S.txns.some(x => x.type === t && x.subId);
+    if (hideCats) h += `<div class="one-row"><button class="one-chg one-other" data-act="oneCatOpen">Not in the list? Choose a category ${ic('chevR', 13)}</button></div>`;
+    else h += `<div class="one-l">Category</div><div class="one-row one-cats">${(f.catId && !f.catOpen ? cats.filter(x => x.id === f.catId) : cats).map(x => `<button class="${f.catId === x.id ? 'on' : ''}" style="--c:${esc(x.color || '#8D99AE')}" data-act="oneCat" data-id="${x.id}">${esc(x.icon)} ${esc(x.name)}</button>`).join('')}${f.catId && !f.catOpen ? `<button class="one-chg" data-act="oneCatOpen">Change ${ic('chevR', 13)}</button>` : ''}</div>`;
     if (c && subs.length) { const sel = subs.find(x => x.id === f.subId), SHOW = 8;
       if (sel && !f.subOpen) h += `<div class="one-l">Sub-category</div><div class="one-row"><button class="on" data-act="oneSubOpen">${esc(sel.name)}</button><button class="one-chg" data-act="oneSubOpen">Change ${ic('chevR', 13)}</button></div>`;
       else h += `<div class="one-l">Sub-category${subs.length > SHOW ? ` <span>· ${subs.length}, most used first</span>` : ''}</div><div class="one-row one-subs">${subs.length > 10 ? `<input type="search" class="one-find" placeholder="Search ${esc(c.name)}…" aria-label="Search sub-categories" autocomplete="off">` : ''}<button class="${!f.subId ? 'on' : ''}" data-act="oneSub" data-id="" data-nm="none">None</button>${subs.map((x, i) => `<button class="${f.subId === x.id ? 'on' : ''}${i >= SHOW && !f.subAll && f.subId !== x.id ? ' xtra' : ''}" data-act="oneSub" data-id="${x.id}" data-nm="${esc(x.name.toLowerCase())}">${esc(x.name)}</button>`).join('')}${subs.length > SHOW && !f.subAll ? `<button class="one-chg one-moresub" data-act="oneSubAll">+${subs.length - SHOW} more</button>` : ''}</div>`; }
@@ -5653,7 +5686,7 @@ function parseQuick(raw) {
   out.qeKey = out.type + ':' + normKey(rest.replace(QE_VENDOR, ' '));
   { const U = kbUnderstand(rest, out.type); // the knowledge base reads who was paid, what was bought and the category
     if (!out.payee) out.payee = U.payee; if (!out.notes) out.notes = U.notes;
-    if (out.type !== 'transfer' && U.catId && (!out.catId || out.type === 'expense')) { out.catId = U.catId; out.subId = U.subId; } out.by = U.by;
+    if (out.type !== 'transfer' && U.catId && (U.by === 'mine' || U.by === 'history') && (!out.catId || out.type === 'expense')) { out.catId = U.catId; out.subId = U.subId; } out.by = U.by;
     if (out.notes && normKey(out.notes) === normKey(out.payee)) out.notes = ''; }
   if (out.payee && /^(and|or)$/i.test(out.payee)) out.payee = '';
   const LRN = (S.qeLearn || {})[out.qeKey]; // you corrected this phrase before: use your version
@@ -6714,11 +6747,11 @@ const A = {
     S.txns = S.txns.filter(x => x.id !== id); if (t?.receipt) releaseReceipt(t.receipt); save(); closeSheet(); render(); toast('Transaction deleted'); },
   oneAcc: b => { TF.accountId = b.dataset.id; TF.accPicked = true; if (TF.toAccountId === TF.accountId) TF.toAccountId = ''; refreshTx(); },
   oneTo: b => { TF.toAccountId = b.dataset.id; refreshTx(); },
-  oneCat: b => { if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide(catById(TF.catId)?.subs.length ? '.one-subs' : 'top'); },
+  oneCat: b => { TF.autoPicked = false; if (TF.catId === b.dataset.id && !TF.catOpen) { TF.catOpen = true; return refreshTx(); } if (TF.catId !== b.dataset.id) { TF.catId = b.dataset.id; TF.subId = ''; } TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide(catById(TF.catId)?.subs.length ? '.one-subs' : 'top'); },
   oneCatOpen: () => { TF.catOpen = true; refreshTx(); oneGlide('.one-cats'); },
   oneMore: b => { TF[b.dataset.k] = true; refreshTx(); },
-  onePick: b => { TF.catId = b.dataset.c; TF.subId = b.dataset.s; TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
-  oneSub: b => { TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
+  onePick: b => { TF.autoPicked = false; TF.catId = b.dataset.c; TF.subId = b.dataset.s; TF.catOpen = false; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
+  oneSub: b => { TF.autoPicked = false; TF.subId = b.dataset.id; TF.subOpen = false; TF.subAll = false; refreshTx(); oneGlide('top'); },
   oneSubOpen: () => { TF.subOpen = true; refreshTx(); oneGlide('.one-subs'); },
   oneSubAll: () => { TF.subAll = true; refreshTx(); },
   oneClassic: () => { finalizeAmount(); TF.classic = true; TF.panel = null; refreshTx(); },
@@ -7166,7 +7199,7 @@ document.addEventListener('input', e => {
   }
   if (el.dataset.bl && BILL) BILL[el.dataset.bl] = el.value;
   if (el.dataset.bi && BILL) { const x = BILL.items[+el.dataset.bi]; if (x) x[el.dataset.k] = el.dataset.k === 'amount' ? (evalAmount(el.value) || 0) : el.value; }
-  if (el.id === 'tfPayee' && TF) payeeSugg(el);
+  if (el.id === 'tfPayee' && TF && !$('#whatHits')) payeeSugg(el);
   if (el.dataset.lf && LF) LF[el.dataset.lf] = el.value;
   if (el.dataset.gf && GF) GF[el.dataset.gf] = el.value;
   if (el.dataset.pf && PF) PF[el.dataset.pf] = el.value;

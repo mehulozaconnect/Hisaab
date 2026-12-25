@@ -37,6 +37,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.13.0 – 3.13.1
+- Home: new "Your money" row — Cash in wallet, In bank, Card dues (tap for every account).
+- Adding an entry: categories are only filled in from your own past entries, never generic guesses. Type in "What did you buy?" and Hisaab picks the category and sub-category from things you've logged before (e.g. "tea powder" → Groceries), keeping the keyboard up; it refines as you type. Matching items also appear under the box for one tap, your usual items (by time of day) sit below, and the full category list is behind "Not in the list? Choose a category".
+
 ## 3.12.0
 - Add-entry screen: a "What did you buy?" box now sits right under the amount (e.g. tea powder, milk, DMart), always visible above the keypad. Typing a name you've used before fills the category for you.
 - New "Save & new" button next to Add expense: saves and opens a fresh entry with the same account, category, sub-category and date — just type the next amount and item.
