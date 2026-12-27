@@ -1498,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.14.3';
+const APP_VERSION = '3.14.4';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1686,7 +1686,10 @@ function defaultState() {
     settings: { autoFile: true, notify: false, pin: '', pinSalt: '', bioId: '', driveClientId: '', driveOn: false, theme: 'system', lastBackup: 0, backupReminder: true, includeReceipts: true, smsClipboard: false, seenSms: [], defaultAccount: '', onboarded: false, sample: false }
   };
 }
-function migrate(st) {
+// categories and their sub-categories always in A–Z order, old and new
+const azCmp = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base', numeric: true });
+function sortCatsAZ(st) { if (!st || !Array.isArray(st.categories)) return; st.categories.sort(azCmp); st.categories.forEach(c => { if (Array.isArray(c.subs)) c.subs.sort(azCmp); }); }
+function migrate(st) { sortCatsAZ(st);
   const d = defaultState();
   st.accounts ||= d.accounts; st.categories ||= d.categories; st.txns ||= []; st.emis ||= []; st.payeeMap ||= {}; st.bills ||= []; st.tax ||= {}; st.tax.profile = Object.assign({}, d.tax.profile, st.tax.profile || {}); st.tax.extra ||= []; st.itemMap ||= {}; st.favs ||= []; st.people ||= {}; st.goals ||= [];
   if (st.settings.trip && st.settings.trip.until && st.settings.trip.until < today()) st.settings.trip = null;
@@ -1717,7 +1720,7 @@ let S = null, saveTimer = null;
 let PROF = { active: 'main', list: [{ id: 'main', name: 'Personal', icon: '🏠' }], gcid: '', account: null, lastSync: 0, pending: false };
 const stateKey = id => id === 'main' ? 'state' : 'state:' + id;
 function saveNow() { clearTimeout(saveTimer); writeAlerts(); if (MINI.win) miniRefresh(); return DB.put('kv', stateKey(PROF.active), S).catch(e => toast('Could not save on this device: ' + e.message)); }
-function save() { if (S) S.settings.lastChange = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 200); scheduleCloud(); fbSoon(); }
+function save() { if (S) { S.settings.lastChange = Date.now(); sortCatsAZ(S); } clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 200); scheduleCloud(); fbSoon(); }
 addEventListener('pagehide', () => { if (S) saveNow(); });
 
 /* ---------------- lookups & money maths ---------------- */

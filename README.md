@@ -42,6 +42,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.14.4
+- All categories and sub-categories are kept in alphabetical order (A–Z), existing ones and any you add later, everywhere they are listed.
+
 ## 3.14.3
 - Amount pad: the big button is always Done — it never saves the entry by itself, even when a category is already chosen. Save only from the Save / Save & new buttons at the bottom.
 
