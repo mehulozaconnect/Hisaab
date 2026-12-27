@@ -1498,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.14.4';
+const APP_VERSION = '3.14.5';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1686,9 +1686,17 @@ function defaultState() {
     settings: { autoFile: true, notify: false, pin: '', pinSalt: '', bioId: '', driveClientId: '', driveOn: false, theme: 'system', lastBackup: 0, backupReminder: true, includeReceipts: true, smsClipboard: false, seenSms: [], defaultAccount: '', onboarded: false, sample: false }
   };
 }
-// categories and their sub-categories always in A–Z order, old and new
+// categories: Food and Bills & Utilities first, then by how often you use them (last 6 months); sub-categories always A–Z
 const azCmp = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base', numeric: true });
-function sortCatsAZ(st) { if (!st || !Array.isArray(st.categories)) return; st.categories.sort(azCmp); st.categories.forEach(c => { if (Array.isArray(c.subs)) c.subs.sort(azCmp); }); }
+const CAT_PIN = [/^food/i, /^bills?\b/i];
+function sortCatsAZ(st) {
+  if (!st || !Array.isArray(st.categories)) return;
+  const from = new Date(Date.now() - 183 * 864e5).toISOString().slice(0, 10), use = {};
+  for (const t of st.txns || []) if (t.catId && t.date >= from) use[t.catId] = (use[t.catId] || 0) + 1;
+  const pin = c => { const i = CAT_PIN.findIndex(r => r.test(c.name || '')); return i < 0 ? 99 : i; };
+  st.categories.sort((a, b) => pin(a) - pin(b) || (use[b.id] || 0) - (use[a.id] || 0) || azCmp(a, b));
+  st.categories.forEach(c => { if (Array.isArray(c.subs)) c.subs.sort(azCmp); });
+}
 function migrate(st) { sortCatsAZ(st);
   const d = defaultState();
   st.accounts ||= d.accounts; st.categories ||= d.categories; st.txns ||= []; st.emis ||= []; st.payeeMap ||= {}; st.bills ||= []; st.tax ||= {}; st.tax.profile = Object.assign({}, d.tax.profile, st.tax.profile || {}); st.tax.extra ||= []; st.itemMap ||= {}; st.favs ||= []; st.people ||= {}; st.goals ||= [];

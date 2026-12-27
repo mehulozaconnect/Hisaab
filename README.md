@@ -43,6 +43,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.14.5
+- Category order: Food & Dining and Bills & Utilities always first, then the rest by how often you've used them in the last 6 months (re-ordered as your habits change). Sub-categories stay A–Z.
+
 ## 3.14.4
 - All categories and sub-categories are kept in alphabetical order (A–Z), existing ones and any you add later, everywhere they are listed.
 
