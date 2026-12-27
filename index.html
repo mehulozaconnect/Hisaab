@@ -1498,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.14.0';
+const APP_VERSION = '3.14.1';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5093,7 +5093,7 @@ const fmtFormTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Nu
 const amtDisplay = f => f.amountStr ? `${esc(curSym(f.cur).trim())} ${esc(prettyExpr(f.amountStr))}` : `<span class="ph">${esc(curSym(f.cur).trim())} 0</span>`;
 function catLabel(f) { const c = catById(f.catId); if (!c) return ''; const s = subName(c, f.subId); return `${esc(c.icon)} ${esc(c.name)}${s ? ` <span class="muted">·</span> ${esc(s)}` : ''}`; }
 const accLabel = id => { const a = accById(id); return a ? `${ACC_TYPES[a.type]?.icon || ''} ${esc(a.name)}` : ''; };
-function firstPanel(f) { if (f.id) return null; if (!f.amountStr) return 'amt'; if (f.type === 'transfer') return !f.toAccountId ? 'to' : null; return !f.catId ? 'cat' : null; }
+function firstPanel(f) { return null; } // the form opens plain; tap a row (amount, category…) to open its picker
 function emiShort() { const P = evalAmount(TF.amountStr), n = parseInt(TF.emiMonths, 10); if (!(P > 0) || !(n >= 2)) return `${ic('repeat', 14)} Split into EMIs · enter the amount`; const e = emiCalc(P, parseFloat(TF.emiRate) || 0, n); return `${ic('repeat', 14)} ${n} EMIs of ${money(e.emi)} from ${fmtShort(TF.emiFirst)}`; }
 const TF_TITLE = (f) => f.id ? 'Edit ' + TYPE_LABEL[f.type].toLowerCase() : f.type === 'transfer' ? 'Move money' : 'Add ' + TYPE_LABEL[f.type].toLowerCase();
 function extrasHTML(f) {

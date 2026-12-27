@@ -39,6 +39,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.14.1
+- The add screen opens as the plain full form — no number pad or picker pops up by itself. Tap Amount to type (with = for sums), tap Category to choose.
+
 ## 3.14.0
 - The full form (amount, category, paid from, date, item / paid to, notes, more options) is now the default add screen. New entries open with the number pad, your usual items and accounts ready; the = key (highlighted) works out sums like 120 + 24.
 - "Item / paid to" in the full form also picks the category from your own past entries as you type (e.g. tea powder → Groceries).
