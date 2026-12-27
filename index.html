@@ -1478,6 +1478,8 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 .h2-m.owe b{color:var(--expense)}
 .one-usual button{font-size:15px}
 .one-other{align-self:flex-start;margin-top:2px}
+
+.sheet [data-act=kp][data-v="="]{background:color-mix(in srgb,var(--accent) 16%,var(--surface))!important;color:var(--accent)!important;font-weight:800!important;border-color:color-mix(in srgb,var(--accent) 40%,transparent)!important}
 </style>
 </head>
 <body>
@@ -1496,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.13.1';
+const APP_VERSION = '3.14.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5172,7 +5174,7 @@ function oneHTML() {
   return h;
 }
 function txFormHTML() {
-  if (QK('sent') && TF && !TF.classic) return oneHTML();
+  if (TF && TF.one) return oneHTML(); // the full form is the default add screen
   const f = TF, t = f.type, P = f.panel;
   const row = (key, icon, label, val, ph) => `<button type="button" class="tf-row${P === key ? ' on' : ''}" data-act="tfPanel" data-v="${key}"><span class="ri">${ic(icon, 18)}</span><span class="rt"><small>${label}</small><b>${val || `<span class="ph">${ph}</span>`}</b></span>${ic('chevR', 16)}</button>`;
   let h = `<div class="sh-head tf-head"><button class="icon-btn" data-act="closeSheet" aria-label="Back">${ic('back', 22)}</button><h3>${TF_TITLE(f)}</h3><div class="tf-head-r">${f.id ? `<button class="icon-btn" data-act="tfDup" aria-label="Copy this entry" title="Copy as a new entry">${ic('copy', 20)}</button><button class="icon-btn danger" data-act="delTx" aria-label="Delete">${ic('trash')}</button>` : ''}<button class="icon-btn" data-act="favSheet" aria-label="Saved entries" title="Saved entries">${ic('bookmark', 21)}</button></div></div>`;
@@ -5190,7 +5192,7 @@ function txFormHTML() {
   else h += row('cat', 'tag', 'Category', catLabel(f), 'Choose category') + row('acc', 'wallet', t === 'income' ? 'Received in' : 'Paid from', accLabel(f.accountId), 'Choose account');
   h += `<div class="tf-row tf-date"><span class="ri">${ic('calendar', 18)}</span><span class="rt"><small>Date</small><b><label class="tf-pick">${fmtFormDate(f.date)}<input type="date" id="tfDate" value="${f.date}" data-tf="date" aria-label="Date"></label><span class="muted">·</span><label class="tf-pick">${fmtFormTime(f.time)}<input type="time" id="tfTime" value="${f.time}" data-tf="time" aria-label="Time"></label></b></span></div>`;
   h += `<div class="tf-days">${[[0, 'Today'], [-1, 'Yesterday'], [-2, '2 days ago']].map(([d, l]) => `<button class="chip sm${f.date === addDays(today(), d) ? ' on' : ''}" data-act="tfDay" data-d="${d}">${l}</button>`).join('')}</div>`;
-  h += `<div class="tf-row tf-in"><span class="ri">${ic('note', 18)}</span><span class="rt"><label for="tfPayee"><small>${t === 'income' ? 'Received from' : t === 'transfer' ? 'Note' : 'Paid to'}</small></label><input type="text" id="tfPayee" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'e.g. Acme Pvt Ltd' : t === 'transfer' ? 'e.g. Card bill, ATM' : 'e.g. DMart'}" autocomplete="off"></span></div><div class="sugg" id="tfPayeeSugg" hidden></div></div>`;
+  h += `<div class="tf-row tf-in"><span class="ri">${ic('note', 18)}</span><span class="rt"><label for="tfPayee"><small>${t === 'income' ? 'Received from' : t === 'transfer' ? 'Note' : 'Item / paid to'}</small></label><input type="text" id="tfPayee" class="${t === 'transfer' ? '' : 'one-what'}" value="${esc(f.payee)}" data-tf="payee" placeholder="${t === 'income' ? 'e.g. Acme Pvt Ltd' : t === 'transfer' ? 'e.g. Card bill, ATM' : 'e.g. tea powder, DMart'}" autocomplete="off"></span></div><div class="sugg" id="tfPayeeSugg" hidden></div></div>`;
   }
   h += `<div class="field"><label for="tfNotes">Notes</label><textarea id="tfNotes" rows="2" data-tf="notes" placeholder="Optional">${esc(f.notes)}</textarea></div>`;
   h += `<div class="flabel tf-more">More options</div>` + extrasHTML(f);
