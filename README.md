@@ -40,6 +40,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.14.2
+- Amount pad: tapping Done slides the pad down and shows the full form (no category list popping up next).
+
 ## 3.14.1
 - The add screen opens as the plain full form — no number pad or picker pops up by itself. Tap Amount to type (with = for sums), tap Category to choose.
 
