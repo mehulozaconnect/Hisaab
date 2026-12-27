@@ -41,6 +41,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.14.3
+- Amount pad: the big button is always Done — it never saves the entry by itself, even when a category is already chosen. Save only from the Save / Save & new buttons at the bottom.
+
 ## 3.14.2
 - Amount pad: tapping Done slides the pad down and shows the full form (no category list popping up next).
 

@@ -1498,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.14.2';
+const APP_VERSION = '3.14.3';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5224,7 +5224,7 @@ function panelHTML() {
     title = 'Amount'; tools = `<button class="chip sm" data-act="tfCur" aria-label="Change currency">${esc(curSym(f.cur).trim())} ${esc(f.cur)} ${ic('chevR', 13)}</button>`;
     const K = (v, label = v, cls = '') => `<button type="button" class="${cls}" data-act="kp" data-v="${v}" aria-label="${KP_LABEL[v] || v}">${label}</button>`;
     body = `<div class="tp-ops">${K('+', '+')}${K('-', '−')}${K('*', '×')}${K('/', '÷')}${K('=', '=')}</div>
-      <div class="tp-kp">${K('7')}${K('8')}${K('9')}${K('del', ic('del', 22), 'fn')}${K('4')}${K('5')}${K('6')}${K('C', 'C', 'fn')}${K('1')}${K('2')}${K('3')}${QK('kp') && !f.id && (f.type === 'transfer' ? f.toAccountId : f.catId) ? `<button type="button" class="done save" data-act="saveTx" aria-label="Save">${ic('check', 22)}<span>Save</span></button>` : `<button type="button" class="done" data-act="kp" data-v="done" aria-label="Done">${ic('check', 22)}<span>Done</span></button>`}${K('00')}${K('0')}${K('.', '.')}</div>`;
+      <div class="tp-kp">${K('7')}${K('8')}${K('9')}${K('del', ic('del', 22), 'fn')}${K('4')}${K('5')}${K('6')}${K('C', 'C', 'fn')}${K('1')}${K('2')}${K('3')}<button type="button" class="done" data-act="kp" data-v="done" aria-label="Done">${ic('check', 22)}<span>Done</span></button>${K('00')}${K('0')}${K('.', '.')}</div>`;
     body = sugChipsHTML(f) + accQuickHTML(f) + body;
   } else if (P === 'photo') {
     title = 'Bill photo';
