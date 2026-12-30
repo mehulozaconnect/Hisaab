@@ -44,6 +44,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.15.0
+- One-tap logging from the Home box: when Hisaab already knows the item (amount, category from your own past entries, account), the card says "Tap ➤ to save" and the arrow saves it straight away. New or incomplete items say "tap ➤ to check" and open the form as before.
+
 ## 3.14.5
 - Category order: Food & Dining and Bills & Utilities always first, then the rest by how often you've used them in the last 6 months (re-ordered as your habits change). Sub-categories stay A–Z.
 

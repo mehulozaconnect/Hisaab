@@ -1498,7 +1498,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.14.5';
+const APP_VERSION = '3.15.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2054,7 +2054,7 @@ function qePrevHTML(v) {
   const parts = qeSplit(v); if (parts.length > 1) return `<div class="qp-h">${parts.length} entries · tap go to check them</div>`;
   const p = parseQuick(v), c = catById(p.catId), a = accById(p.accountId), amt = evalAmount(p.amountStr), ta = accById(p.toAccountId);
   const chip = (txt, cls = '') => `<span class="qp-c ${cls}">${txt}</span>`;
-  return `<div class="qp-h">Looks like</div><div class="qp-cs">${chip(amt > 0 ? rupees(amt) : 'amount?', amt > 0 ? (p.type === 'income' ? 'inc' : 'exp') : 'miss')}${p.payee ? chip(esc(p.payee)) : ''}${p.type === 'transfer' ? chip(`${esc(a?.name || '?')} → ${esc(ta?.name || '?')}`) : chip(c ? `${esc(c.icon)} ${esc(subName(c, p.subId) || c.name)}` : 'category?', c ? '' : 'miss')}${p.type !== 'transfer' && a ? chip(esc(a.name), 'acc') : ''}${p.date !== today() ? chip(fmtShort(p.date)) : ''}${p.type === 'income' ? chip('Income', 'inc') : ''}</div>`;
+  return `<div class="qp-h">${qeReady(p) ? 'Tap ➤ to save' : 'Looks like · tap ➤ to check'}</div><div class="qp-cs">${chip(amt > 0 ? rupees(amt) : 'amount?', amt > 0 ? (p.type === 'income' ? 'inc' : 'exp') : 'miss')}${p.payee ? chip(esc(p.payee)) : ''}${p.type === 'transfer' ? chip(`${esc(a?.name || '?')} → ${esc(ta?.name || '?')}`) : chip(c ? `${esc(c.icon)} ${esc(subName(c, p.subId) || c.name)}` : 'category?', c ? '' : 'miss')}${p.type !== 'transfer' && a ? chip(esc(a.name), 'acc') : ''}${p.date !== today() ? chip(fmtShort(p.date)) : ''}${p.type === 'income' ? chip('Income', 'inc') : ''}</div>`;
 }
 
 // type to find a sub-category on the one-screen entry
@@ -5956,7 +5956,7 @@ async function qeOpen(raw) {
   if (aiQuickOn() && navigator.onLine !== false) {
     if (QE_BUSY) return; QE_BUSY = true; const bar = $('.qbar') || $('.qdock'); bar?.classList.add('busy'); toast('Understanding…', 15000);
     try { const L = await aiParseQuick(raw); $('#toast').classList.remove('show');
-      if (L.length === 1) return qeForm(L[0]); if (L.length > 1) { QE_LIST = L; const w = openSheet(qeListHTML(), { cls: 'tall' }); w._kind = 'qelist'; return; }
+      if (L.length === 1) return qeReady(L[0]) ? qeSaveOne(L[0]) : qeForm(L[0]); if (L.length > 1) { QE_LIST = L; const w = openSheet(qeListHTML(), { cls: 'tall' }); w._kind = 'qelist'; return; }
     } catch (e) { toast(e.name === 'AbortError' ? 'Claude took too long, so Hisaab filled it in by itself' : 'Could not reach Claude, so Hisaab filled it in by itself'); }
     finally { QE_BUSY = false; bar?.classList.remove('busy'); }
   }
@@ -5965,7 +5965,7 @@ async function qeOpen(raw) {
 function qeOpenLocal(raw) {
   const parts = qeSplit(raw);
   if (parts.length > 1) { QE_LIST = parts.map(parseQuick); const w = openSheet(qeListHTML(), { cls: 'tall' }); w._kind = 'qelist'; return; }
-  const p = parseQuick(raw); qeForm(p);
+  const p = parseQuick(raw); if (qeReady(p)) return qeSaveOne(p); qeForm(p);
 }
 function qeForm(p, i) {
   if (!p.amountStr && !p.payee && !p.catId) return toast('Could not find an amount. Try “450 Swiggy yesterday”');
@@ -5982,12 +5982,16 @@ function qeListHTML() {
     <div class="sh-foot"><button class="btn primary" data-act="qeSaveAll"${okAll ? '' : ' disabled'}>${ic('check', 18)} Save all ${money(QE_LIST.reduce((s, p) => s + (evalAmount(p.amountStr) || 0), 0))}</button></div>`;
 }
 const refreshQeList = () => { const s = sheets.find(x => x.wrap._kind === 'qelist'); if (s) { if (!QE_LIST.length) return closeSheet(); setSheet(s.wrap, qeListHTML()); } };
-function qeSaveAll() {
+// one tap from the Home box: when everything is known, save straight away
+const qeReady = p => evalAmount(p.amountStr) > 0 && accById(p.accountId) && (p.type === 'transfer' ? (p.toAccountId && p.toAccountId !== p.accountId && accById(p.toAccountId)) : !!catById(p.catId));
+function qeSaveOne(p) { QE_LIST = [p]; qeSaveAll(true); const c = catById(p.catId);
+  toast(`Saved ${rupees(evalAmount(p.amountStr))}${p.payee ? ' · ' + p.payee : ''}${c ? ' · ' + (subName(c, p.subId) || c.name) : ''}. Tap it in Today to change.`, 3500); }
+function qeSaveAll(quiet) {
   const n = QE_LIST.length;
   for (const p of QE_LIST) { const amt = evalAmount(p.amountStr), trip = tripTag(p.date);
     const t = { id: uid(), type: p.type, amount: amt, date: p.date, time: p.time || nowTime(), accountId: p.accountId, toAccountId: p.type === 'transfer' ? p.toAccountId : '', catId: p.type === 'transfer' ? '' : p.catId, subId: p.type === 'transfer' ? '' : p.subId, payee: p.payee, notes: p.notes || '', taxTag: '', receipt: null, tags: [...new Set([...(p.tags || []), ...(trip ? [trip] : [])])], createdAt: Date.now() };
     if (!t.tags.length) delete t.tags; S.txns.push(t); if (t.payee && t.type !== 'transfer') S.payeeMap[normKey(t.payee)] = { catId: t.catId, subId: t.subId, type: t.type }; if (p.qeKey && t.type !== 'transfer') qeRemember(p.qeKey, t); autoMatchBill(t); }
-  QE_LIST = []; save(); closeSheet(); render(); toast(`${n} entries saved`);
+  QE_LIST = []; save(); if (!quiet) closeSheet(); render(); if (!quiet) toast(`${n} entries saved`);
 }
 function qeListen(target) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Voice typing is not available in this browser');
