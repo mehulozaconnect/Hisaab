@@ -45,6 +45,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+
+## 3.16.0
+- Reflection (replaces Month review): for any month or year — a saved-% ring with earned / spent / saved, where you overspent against your usual (bars with a usual-line), over-budget categories, small things that added up, where you did better, and your biggest expenses. The Year view adds earned vs spent for every month with your best and costliest month.
+- A "Your <month> in review" card appears on Home for the first week of each month, and "Your <year> in review" from 31 Dec to 10 Jan. It disappears once opened. Also in Analysis and More.
+
 ## 3.15.0
 - One-tap logging from the Home box: when Hisaab already knows the item (amount, category from your own past entries, account), the card says "Tap ➤ to save" and the arrow saves it straight away. New or incomplete items say "tap ➤ to check" and open the form as before.
 

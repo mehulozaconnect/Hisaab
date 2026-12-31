@@ -1480,6 +1480,24 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 .one-other{align-self:flex-start;margin-top:2px}
 
 .sheet [data-act=kp][data-v="="]{background:color-mix(in srgb,var(--accent) 16%,var(--surface))!important;color:var(--accent)!important;font-weight:800!important;border-color:color-mix(in srgb,var(--accent) 40%,transparent)!important}
+
+.rf-b .up{color:var(--expense)}.rf-b .dn{color:var(--income)}
+.rf-hero{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px}
+.rf-ring{width:130px;height:130px}.rf-rt{font:800 28px var(--f-display);fill:var(--ink)}
+.rf-mood{display:block;font:800 18px var(--f-display);margin-bottom:6px}
+.rf-kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--muted);padding:2px 0}.rf-kv b{color:var(--ink);font-size:15px}.rf-kv b.inc{color:var(--income)}.rf-kv b.exp{color:var(--expense)}
+.rf-months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:140px}
+.rf-m{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;background:none;border:0;padding:0;cursor:pointer}
+.rf-bars{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center}.rf-bars i{width:42%;max-width:12px;border-radius:3px 3px 0 0;min-height:2px}
+.rf-m small{font-size:11px;font-weight:800;color:var(--muted)}.rf-m small.hi{color:var(--expense)}
+.rf-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rf-pill{display:inline-flex;gap:4px;align-items:center;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.rf-pill.ok{background:color-mix(in srgb,var(--income) 12%,var(--surface))}.rf-pill.bad{background:color-mix(in srgb,var(--expense) 10%,var(--surface))}
+.rf-small{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rf-s{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
+.rf-si{grid-row:1 / span 3;font-size:24px}.rf-s b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rf-s small{font-size:12px;font-weight:700;color:var(--muted)}.rf-s em{font-style:normal;font:800 17px var(--f-display);color:var(--expense)}
+.rf-prompt{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:100%;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:18px;padding:12px 14px;color:var(--ink);cursor:pointer}
+.rf-prompt span{grid-row:1 / span 2;font-size:26px}.rf-prompt b{font:800 16px var(--f-display)}.rf-prompt small{font-size:12.5px;font-weight:700;color:var(--muted)}.rf-prompt svg{grid-row:1 / span 2;grid-column:3}
 </style>
 </head>
 <body>
@@ -1498,7 +1516,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.15.0';
+const APP_VERSION = '3.16.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2143,6 +2161,7 @@ function home2HTML(td, hb) {
     <div class="h2-s">${ref > 0 ? (left >= 0 ? `<b class="ok">${R(left)} left</b> for today` : `<b class="bad">${R(-left)} over</b> today's ${plan ? 'allowance' : 'usual'}`) : `${MONTHS[+mk.slice(5) - 1]}: ${R(mt.exp)}`}${t0.exp - ev >= 1 ? `<span class="h2-x">+ ${R(t0.exp - ev)} EMI, bills or savings today, kept out of this number</span>` : ''}</div></div>${ring}</div>
     ${healthHTML}
   </section>`;
+  h += reflectPrompt();
   // your money: wallet, bank, card dues
   { const bl = balances(), A = activeAccounts(), sum = f => A.filter(f).reduce((x, a) => x + (bl[a.id] || 0), 0);
     const cash = sum(a => a.type === 'cash' || a.type === 'wallet'), bank = sum(a => a.type === 'bank'), owed = -sum(a => a.type === 'credit');
@@ -2199,7 +2218,7 @@ function viewHome() {
       <div class="row"><span>Earned <b>${hb ? '••••' : rupees(mt.inc)}</b></span><span>Per day <b>${hb ? '••••' : rupees(Math.round(mt.exp / dayN))}</b></span></div>
       ${budTotal > 0 ? `<div class="mh-bud"><div class="mh-bar"><i style="width:${Math.min(100, p * 100).toFixed(1)}%"></i></div><span>${p >= 1 ? `Budget crossed by ${rupees(budSpent - budTotal)}` : `${rupees(Math.max(0, Math.floor((budTotal - budSpent) / left)))} a day left in budget`}</span></div>` : ''}
       <button class="mh-link" data-act="tab" data-v="stats">See where it went ${ic('chevR', 14)}</button></section>`; },
-    actions: () => `<div class="shortcuts">${[['calOpen', 'calendar', 'Calendar', 's1'], ['reviewOpen', 'stats', 'Month review', 's2'], ['tagsSheet', 'tag', 'Trips', 's3'], ['cashCheck', 'wallet', 'Cash check', 's4'], ['subsSheet', 'repeat', 'Subscriptions', 's5'], ['goalsSheet', 'target', 'Goals', 's6'], ['loanSheet', 'calc', 'Loan planner', 's7'], ['warrSheet', 'receipt', 'Warranties', 's8']].map(([a, i, l, c]) => `<button class="sc ${c}" data-act="${a}"><span class="sc-i">${ic(i, 21)}</span><span class="sc-l">${l}</span></button>`).join('')}</div>`,
+    actions: () => `<div class="shortcuts">${[['calOpen', 'calendar', 'Calendar', 's1'], ['reviewOpen', 'stats', 'Reflection', 's2'], ['tagsSheet', 'tag', 'Trips', 's3'], ['cashCheck', 'wallet', 'Cash check', 's4'], ['subsSheet', 'repeat', 'Subscriptions', 's5'], ['goalsSheet', 'target', 'Goals', 's6'], ['loanSheet', 'calc', 'Loan planner', 's7'], ['warrSheet', 'receipt', 'Warranties', 's8']].map(([a, i, l, c]) => `<button class="sc ${c}" data-act="${a}"><span class="sc-i">${ic(i, 21)}</span><span class="sc-l">${l}</span></button>`).join('')}</div>`,
     due: () => urgent.length ? `<section class="sec"><div class="sec-h"><h2>Due soon</h2><button class="link" data-act="billsSheet">All bills</button></div><div class="card">${urgent.map(dueRowHTML).join('')}</div></section>` : '',
     spikes: () => spikes.length ? `<section class="sec"><div class="sec-h"><h2>Spending alerts</h2><button class="link" data-act="tab" data-v="stats">Analysis</button></div><div class="card">${spikeCardsHTML(spikes)}</div></section>` : '',
     warranty: () => ws.length ? `<section class="sec"><div class="sec-h"><h2>Warranties ending soon</h2><button class="link" data-act="warrSheet">All</button></div><div class="card rows">${ws.map(x => `<button class="rowi" data-act="editTx" data-id="${x.t.id}"><span class="ico warn">${ic('receipt', 18)}</span><span class="tt"><b>${esc(x.item)}</b><small>Bought ${fmtShort(x.t.date)} from ${esc(x.t.payee || '—')}</small></span><span class="w-left soon">${x.days === 0 ? 'Ends today' : `${x.days} days left`}</span></button>`).join('')}</div></section>` : '',
@@ -2773,7 +2792,7 @@ function viewStats() {
   if (ui.anTab === 'trends') return h.replace(esc(P.label) + (r.days ? ` · ${r.days} day${r.days > 1 ? 's' : ''}` : ''), 'Last 12 months') + trendsHTML();
   h += `<div class="chips scroll">${PERIODS.map(([k, l]) => `<button class="chip${ui.statsPeriod === k ? ' on' : ''}" data-act="period" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (ui.statsPeriod === 'custom') h += `<div class="two"><div class="field"><label for="cFrom">From</label><input type="date" id="cFrom" value="${ui.custom.from}" data-on="customFrom"></div><div class="field"><label for="cTo">To</label><input type="date" id="cTo" value="${ui.custom.to}" data-on="customTo"></div></div>`;
-  h += `<div class="stat-links"><button class="sl s2" data-act="reviewOpen">${ic('stats', 18)} Month review</button><button class="sl s1" data-act="calOpen">${ic('calendar', 18)} Calendar</button><button class="sl s3" data-act="tagsSheet">${ic('tag', 18)} Trips</button></div>`;
+  h += `<div class="stat-links"><button class="sl s2" data-act="reviewOpen">${ic('stats', 18)} Reflection</button><button class="sl s1" data-act="calOpen">${ic('calendar', 18)} Calendar</button><button class="sl s3" data-act="tagsSheet">${ic('tag', 18)} Trips</button></div>`;
   if (!r.days) return h + `<div class="card empty"><b>This period has not started yet</b></div>`;
   if (ui.anTab === 'payees') return h + payeesHTML(P, r);
   h += insightsHTML(P, r);
@@ -2856,7 +2875,7 @@ function viewMore() {
   </div></section>
   <section class="sec"><div class="sec-h"><h2>Look back</h2></div><div class="card rows">
     ${row('askOpen', 'sparkle', 'Ask Hisaab', 'Ask about your spending in plain words')}
-    ${row('reviewOpen', 'stats', 'Month review', 'How last month went, category by category')}
+    ${row('reviewOpen', 'stats', 'Reflection', 'How your month or year went, where you overspent')}
     ${row('calOpen', 'calendar', 'Calendar', 'Each day\'s spending and what is coming up')}
     ${row('tagsSheet', 'tag', 'Trips & tags', S.settings.trip ? `Trip mode on: ${esc(S.settings.trip.tag)}` : 'Total cost of a trip or event')}
     ${row('taxSheet', 'receipt', 'Tax report', (() => { const fy = fyOf(today()), d = taxData(fy); return `${fyLabel(fy)} · ${rupees(Object.values(d.g).reduce((s, x) => s + x.allowed, 0) - d.g.HRA.allowed)} of deductions found`; })())}
@@ -6104,6 +6123,58 @@ function reviewCardHTML() {
     <button class="btn sm rv-btn" data-act="reviewOpen" data-v="${mk}">See the full review ${ic('chevR', 15)}</button></section>`;
 }
 let RV_MK = '';
+
+/* ---------------- Reflection: how the month or the year went, in pictures ---------------- */
+let RF = { kind: 'm', key: '' };
+function rfRange(kind, key) { const td = today();
+  if (kind === 'y') return { from: key + '-01-01', to: [key + '-12-31', td].sort()[0], label: key };
+  return { from: key + '-01', to: [monthEnd(key), td].sort()[0], label: `${MONTHS[+key.slice(5) - 1]} ${key.slice(0, 4)}` }; }
+function rfCats(from, to) { const m = {}; for (const t of S.txns) if (t.type === 'expense' && t.date >= from && t.date <= to && t.catId) m[t.catId] = (m[t.catId] || 0) + t.amount; return m; }
+function reflectHTML() {
+  const { kind, key } = RF, R = rfRange(kind, key), tot = rangeTotals(R.from, R.to), inc = tot.inc, exp = tot.exp, saved = inc - exp, rate = inc > 0 ? Math.round(saved / inc * 100) : null;
+  const now = rfCats(R.from, R.to), usual = {}; let base = 0, baseLbl = '';
+  if (kind === 'm') { const ms = [1, 2, 3].map(i => shiftMonth(key, -i)).filter(m => S.txns.some(t => t.date.startsWith(m))); base = ms.length; baseLbl = 'your usual month';
+    ms.forEach(m => { const c = rfCats(m + '-01', monthEnd(m)); for (const k in c) usual[k] = (usual[k] || 0) + c[k] / ms.length; }); }
+  else { const py = String(+key - 1); if (S.txns.some(t => t.date.startsWith(py))) { base = 1; baseLbl = py; Object.assign(usual, rfCats(py + '-01-01', py + '-12-31')); } }
+  const ids = [...new Set([...Object.keys(now), ...Object.keys(usual)])].filter(id => catById(id));
+  const over = ids.map(id => ({ c: catById(id), v: now[id] || 0, u: usual[id] || 0 })).filter(x => base && x.v - x.u >= (kind === 'y' ? 3000 : 500) && x.v > x.u * 1.15).sort((a, b) => (b.v - b.u) - (a.v - a.u)).slice(0, 6);
+  const better = ids.map(id => ({ c: catById(id), v: now[id] || 0, u: usual[id] || 0 })).filter(x => base && x.u - x.v >= (kind === 'y' ? 3000 : 500)).sort((a, b) => (b.u - b.v) - (a.u - a.v)).slice(0, 4);
+  // small things that added up: many small buys of the same item
+  const sm = {}; for (const t of S.txns) { if (t.type !== 'expense' || t.date < R.from || t.date > R.to || t.amount > 500 || t.emiId || t.billId) continue; const c = catById(t.catId), nm = (t.payee || (c ? subName(c, t.subId) : '') || '').trim(); if (!nm) continue; const k = normKey(nm); (sm[k] ||= { n: nm, k: 0, v: 0, c }).k++; sm[k].v += t.amount; }
+  const small = Object.values(sm).filter(x => x.k >= (kind === 'y' ? 15 : 5)).sort((a, b) => b.v - a.v).slice(0, 4);
+  const big = S.txns.filter(t => t.type === 'expense' && t.date >= R.from && t.date <= R.to && !t.emiId).sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const budOver = kind === 'm' ? S.categories.filter(c => c.type === 'expense' && c.budget > 0 && (now[c.id] || 0) > c.budget).map(c => ({ c, v: now[c.id], b: c.budget })) : [];
+  // headline ring
+  const pct = rate === null ? 0 : Math.max(0, Math.min(100, rate)), C = 2 * Math.PI * 52, good = rate !== null && rate >= 20, ok = rate !== null && rate >= 0;
+  const ring = `<svg viewBox="0 0 130 130" class="rf-ring"><circle cx="65" cy="65" r="52" fill="none" stroke="color-mix(in srgb,var(--ink) 8%,transparent)" stroke-width="14"/><circle cx="65" cy="65" r="52" fill="none" stroke="${good ? 'var(--income)' : ok ? 'var(--warn,#E0A100)' : 'var(--expense)'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(pct / 100 * C).toFixed(1)} ${C}" transform="rotate(-90 65 65)"/><text x="65" y="64" text-anchor="middle" class="rf-rt">${rate === null ? '–' : rate + '%'}</text><text x="65" y="84" text-anchor="middle" class="d-ax">saved</text></svg>`;
+  const mood = rate === null ? 'No income recorded' : rate >= 30 ? 'A strong ' + (kind === 'y' ? 'year' : 'month') : rate >= 15 ? 'A good ' + (kind === 'y' ? 'year' : 'month') : rate >= 0 ? 'Tight, but in the green' : 'Spent more than you earned';
+  const navPrev = kind === 'm' ? shiftMonth(key, -1) : String(+key - 1), navNext = kind === 'm' ? shiftMonth(key, 1) : String(+key + 1), canNext = kind === 'm' ? navNext <= today().slice(0, 7) : navNext <= today().slice(0, 4);
+  let h = head('Reflection') + `<div class="sh-body">
+    <div class="seg" style="--n:2"><button class="${kind === 'm' ? 'on' : ''}" data-act="rfKind" data-v="m">Month</button><button class="${kind === 'y' ? 'on' : ''}" data-act="rfKind" data-v="y">Year</button></div>
+    <div class="monthnav"><button class="icon-btn boxed" data-act="rfMove" data-v="${navPrev}" aria-label="Earlier">${ic('chevL')}</button><b>${R.label}</b><button class="icon-btn boxed" data-act="rfMove" data-v="${navNext}" ${canNext ? '' : 'disabled'} aria-label="Later">${ic('chevR')}</button></div>
+    <div class="rf-hero">${ring}<div><b class="rf-mood">${mood}</b><div class="rf-kv"><span>Earned</span><b class="num inc">${rupees(inc)}</b></div><div class="rf-kv"><span>Spent</span><b class="num exp">${rupees(exp)}</b></div><div class="rf-kv"><span>${saved >= 0 ? 'Saved' : 'Short by'}</span><b class="num">${rupees(Math.abs(saved))}</b></div></div></div>`;
+  if (kind === 'y') { const ms = []; for (let i = 1; i <= 12; i++) { const m = `${key}-${pad(i)}`; if (m + '-01' > today()) break; const r = rangeTotals(m + '-01', [monthEnd(m), today()].sort()[0]); ms.push({ m, ...r }); }
+    const mx = Math.max(1, ...ms.map(x => Math.max(x.inc, x.exp))), withData = ms.filter(x => x.inc || x.exp), best = withData.slice().sort((a, b) => (b.inc - b.exp) - (a.inc - a.exp))[0], worst = withData.slice().sort((a, b) => b.exp - a.exp)[0];
+    h += `<section class="sec"><div class="sec-h"><h2>Month by month</h2><span class="d-leg"><i style="background:var(--income)"></i>Earned <i style="background:var(--expense)"></i>Spent</span></div><div class="card pad"><div class="rf-months">${ms.map(x => `<button class="rf-m" data-act="rfMove" data-v="${x.m}" data-k="m" title="${monthLabel(x.m)}: earned ${rupees(x.inc)}, spent ${rupees(x.exp)}"><span class="rf-bars"><i style="height:${(x.inc / mx * 100).toFixed(1)}%;background:var(--income)"></i><i style="height:${(x.exp / mx * 100).toFixed(1)}%;background:var(--expense)"></i></span><small${worst && x.m === worst.m ? ' class="hi"' : ''}>${MON[+x.m.slice(5) - 1].slice(0, 1)}</small></button>`).join('')}</div>
+      ${best ? `<div class="rf-pills"><span class="rf-pill ok">🏆 Best: <b>${MON[+best.m.slice(5) - 1]}</b> · saved ${rupees(best.inc - best.exp)}</span>${worst ? `<span class="rf-pill bad">🔥 Costliest: <b>${MON[+worst.m.slice(5) - 1]}</b> · ${rupees(worst.exp)}</span>` : ''}</div>` : ''}</div></section>`; }
+  const barRows = (L, mode) => { const mx = Math.max(1, ...L.map(x => Math.max(x.v, x.u))); return `<div class="d-bars">${L.map(x => `<button data-act="${kind === 'm' ? 'catDetail' : 'rfNoop'}" data-id="${x.c.id}"><span>${esc(x.c.icon || '')} ${esc(x.c.name)}</span><i><b style="width:${(x.v / mx * 100).toFixed(1)}%;background:${mode === 'over' ? 'var(--expense)' : 'var(--income)'}"></b><u style="left:${(x.u / mx * 100).toFixed(1)}%"></u></i><em class="num ${mode === 'over' ? 'up' : 'dn'}">${mode === 'over' ? '+' : '−'}${compact(Math.abs(x.v - x.u))}</em></button>`).join('')}</div>`; };
+  if (over.length) h += `<section class="sec"><div class="sec-h"><h2>Where you overspent</h2><span class="small muted" style="font-weight:700">line = ${baseLbl}</span></div><div class="card pad rf-b">${barRows(over, 'over')}</div></section>`;
+  if (budOver.length) h += `<section class="sec"><div class="sec-h"><h2>Over budget</h2></div><div class="rf-pills">${budOver.map(x => `<button class="rf-pill bad" data-act="catDetail" data-id="${x.c.id}">${esc(x.c.icon || '')} ${esc(x.c.name)} <b>${compact(x.v)}</b> / ${compact(x.b)}</button>`).join('')}</div></section>`;
+  if (small.length) h += `<section class="sec"><div class="sec-h"><h2>Small things that added up</h2></div><div class="rf-small">${small.map(x => `<div class="rf-s"><span class="rf-si">${esc(x.c?.icon || '🧾')}</span><b>${esc(x.n)}</b><small>${x.k} times</small><em class="num">${rupees(x.v)}</em></div>`).join('')}</div></section>`;
+  if (better.length) h += `<section class="sec"><div class="sec-h"><h2>Where you did better</h2><span class="small muted" style="font-weight:700">line = ${baseLbl}</span></div><div class="card pad rf-b">${barRows(better, 'better')}</div></section>`;
+  if (big.length) h += `<section class="sec"><div class="sec-h"><h2>Biggest expenses</h2></div><div class="card txlist">${big.map(txRow).join('')}</div></section>`;
+  if (!base) h += `<p class="small muted" style="font-weight:600">Comparisons appear once Hisaab has an earlier ${kind === 'y' ? 'year' : 'month'} of your entries.</p>`;
+  return h + '</div>';
+}
+function openReflect(kind, key) { RF = { kind, key }; const ex = sheets.find(x => x.wrap._kind === 'reflect'); if (ex) return setSheet(ex.wrap, reflectHTML()); const w = openSheet(reflectHTML(), { cls: 'tall' }); w._kind = 'reflect';
+  const seen = (S.settings.rfSeen ||= {}); seen[kind + key] = 1; save(); }
+function reflectPrompt() { // a small card on Home in the first days of a new month / year
+  const td = today(), d = +td.slice(8), seen = S.settings.rfSeen || {}, out = [];
+  if (td.slice(5, 7) === '01' && d <= 10) { const y = String(+td.slice(0, 4) - 1); if (!seen['y' + y] && S.txns.some(t => t.date.startsWith(y))) out.push(['y', y, `Your ${y} in review`]); }
+  if (d <= 7) { const m = shiftMonth(td.slice(0, 7), -1); if (!seen['m' + m] && S.txns.some(t => t.date.startsWith(m))) out.push(['m', m, `Your ${MONTHS[+m.slice(5) - 1]} in review`]); }
+  if (td.slice(5) === '12-31' && !seen['y' + td.slice(0, 4)]) out.push(['y', td.slice(0, 4), `Your ${td.slice(0, 4)} in review`]);
+  return out.map(([k, v, t]) => `<button class="rf-prompt" data-act="rfOpen" data-k="${k}" data-v="${v}"><span>🪞</span><b>${t}</b><small>How it went, where you overspent</small>${ic('chevR', 16)}</button>`).join('');
+}
 function reviewHTML(mk) {
   RV_MK = mk; const R = monthReview(mk), pts = reviewPoints(R), max = Math.max(1, ...R.cats.map(x => Math.max(x.v, x.pv))), canNext = mk < today().slice(0, 7);
   return head(`${MONTHS[+mk.slice(5) - 1]} ${mk.slice(0, 4)}`) + `<div class="sh-body"><div class="monthnav"><button class="icon-btn boxed" data-act="reviewMove" data-d="-1" aria-label="Previous month">${ic('chevL')}</button><b>Month in review</b><button class="icon-btn boxed" data-act="reviewMove" data-d="1" aria-label="Next month"${canNext ? '' : ' disabled'}>${ic('chevR')}</button></div>
@@ -6912,7 +6983,11 @@ const A = {
   tripStart: () => { const n = ($('#tripName')?.value || '').trim().replace(/^#/, ''), u = $('#tripUntil')?.value || ''; if (!n) return toast('Name the trip, for example Kerala trip'); S.settings.trip = { tag: n.replace(/\b\w/g, c => c.toUpperCase()), from: today(), until: u }; save(); const s2 = sheets.find(x => x.wrap._kind === 'tags'); if (s2) setSheet(s2.wrap, tagsHTML()); render(); toast(`Trip mode on: new entries get “${S.settings.trip.tag}”`); },
   tripStop: () => { const n = S.settings.trip?.tag; S.settings.trip = null; save(); const s2 = sheets.find(x => x.wrap._kind === 'tags'); if (s2) setSheet(s2.wrap, tagsHTML()); render(); toast(n ? `Trip mode off. ${n}: ${money(tagTotal(n))} in all` : 'Trip mode off'); },
   warrSheet: () => { const w = openSheet(warrantiesHTML(), { cls: 'tall' }); w._kind = 'warr'; },
-  reviewOpen: b => { const mk = b.dataset.v || shiftMonth(today().slice(0, 7), -1); const w = openSheet(reviewHTML(mk), { cls: 'tall' }); w._kind = 'review'; },
+  rfOpen: b => openReflect(b.dataset.k || 'm', b.dataset.v),
+  rfKind: b => { const k = b.dataset.v; openReflect(k, k === 'y' ? (RF.kind === 'm' ? RF.key.slice(0, 4) : RF.key) : (RF.kind === 'y' ? (RF.key === today().slice(0, 4) ? today().slice(0, 7) : RF.key + '-12') : RF.key)); },
+  rfMove: b => { const v = b.dataset.v, k = b.dataset.k || RF.kind; if (k === 'm' ? v > today().slice(0, 7) : v > today().slice(0, 4)) return; openReflect(k, v); },
+  rfNoop: () => {},
+  reviewOpen: b => { const td = today(); openReflect('m', b.dataset.v || (+td.slice(8) <= 7 ? shiftMonth(td.slice(0, 7), -1) : td.slice(0, 7))); },
   reviewMove: b => { const mk = shiftMonth(RV_MK, +b.dataset.d); if (mk > today().slice(0, 7)) return; const s2 = sheets.find(x => x.wrap._kind === 'review'); if (s2) setSheet(s2.wrap, reviewHTML(mk)); },
   reviewSeen: b => { S.settings.reviewSeen = b.dataset.v; save(); render(); },
   calOpen: b => { const d0 = b && b.dataset && /^\d{4}-\d\d-\d\d$/.test(b.dataset.v || '') ? b.dataset.v : today(); CAL = { mk: d0.slice(0, 7), sel: d0 }; const w = openSheet(calendarHTML(), { cls: 'tall' }); w._kind = 'cal'; },
