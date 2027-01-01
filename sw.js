@@ -1,5 +1,5 @@
 // Hisaab service worker: works offline, picks up new versions when online, and checks due dates in the background.
-const CACHE = 'hisaab-v3.17.0';
+const CACHE = 'hisaab-v3.18.0';
 const LIBS = 'hisaab-libs-1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
@@ -73,8 +73,14 @@ async function checkDues() {
 self.addEventListener('periodicsync', e => { if (e.tag === 'hisaab-dues') e.waitUntil(checkDues()); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if ('focus' in c) return c.focus();
-    return self.clients.openWindow('./');
+    for (const c of list) if ('focus' in c) return (url !== self.registration.scope && c.navigate ? c.navigate(url).catch(() => c) : Promise.resolve(c)).then(w => (w || c).focus());
+    return self.clients.openWindow(url);
   }));
+});
+/* Log reminder pushed by the reminder service (only when nothing was logged since your last reminder time) */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (er) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Hisaab', { body: d.body || 'Tap to log your spends.', tag: d.tag || 'hisaab-log', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './?action=add' }, actions: [{ action: 'add', title: 'Log now' }] }));
 });

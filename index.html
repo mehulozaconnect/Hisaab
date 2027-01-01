@@ -1497,6 +1497,8 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 .rf-s{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
 .rf-si{grid-row:1 / span 3;font-size:24px}.rf-s b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rf-s small{font-size:12px;font-weight:700;color:var(--muted)}.rf-s em{font-style:normal;font:800 17px var(--f-display);color:var(--expense)}
 .rf-prompt{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:100%;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:18px;padding:12px 14px;color:var(--ink);cursor:pointer}
+.lr-prompt{grid-template-columns:auto 1fr auto auto}.lr-prompt .btn{grid-row:1 / span 2;grid-column:3}.lr-x{grid-row:1 / span 2;grid-column:4;background:none;border:0;color:var(--muted);padding:6px;display:grid;place-items:center}
+.lr-times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lr-t{position:relative;display:grid;place-items:center;height:52px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:800 16px var(--f-display)}.lr-t input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 .rf-prompt span{grid-row:1 / span 2;font-size:26px}.rf-prompt b{font:800 16px var(--f-display)}.rf-prompt small{font-size:12.5px;font-weight:700;color:var(--muted)}.rf-prompt svg{grid-row:1 / span 2;grid-column:3}
 </style>
 </head>
@@ -1516,7 +1518,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.17.0';
+const APP_VERSION = '3.18.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2161,7 +2163,7 @@ function home2HTML(td, hb) {
     <div class="h2-s">${ref > 0 ? (left >= 0 ? `<b class="ok">${R(left)} left</b> for today` : `<b class="bad">${R(-left)} over</b> today's ${plan ? 'allowance' : 'usual'}`) : `${MONTHS[+mk.slice(5) - 1]}: ${R(mt.exp)}`}${t0.exp - ev >= 1 ? `<span class="h2-x">+ ${R(t0.exp - ev)} EMI, bills or savings today, kept out of this number</span>` : ''}</div></div>${ring}</div>
     ${healthHTML}
   </section>`;
-  h += reflectPrompt();
+  h += reflectPrompt() + lrPrompt();
   // your money: wallet, bank, card dues
   { const bl = balances(), A = activeAccounts(), sum = f => A.filter(f).reduce((x, a) => x + (bl[a.id] || 0), 0);
     const cash = sum(a => a.type === 'cash' || a.type === 'wallet'), bank = sum(a => a.type === 'bank'), owed = -sum(a => a.type === 'credit');
@@ -2864,6 +2866,7 @@ function viewMore() {
     ${row('categoriesSheet', 'tag', 'Categories', `${S.categories.length} categories with sub-categories`)}
     ${row('emisSheet', 'repeat', 'EMI plans', active ? `${active} running` : 'No running EMIs')}
     ${isDesktop() ? row('openMini', 'pip', 'Mini window', 'Add expenses from a small window that stays on top · press M') : ''}
+    ${row('logRemSheet', 'bell', 'Log reminder', lrCfg().on ? 'On · ' + lrCfg().times.map(lrLabel).join(', ') : 'A nudge when nothing was logged for a while')}
     ${row('billsSheet', 'bell', 'Bills & reminders', S.bills.filter(b => !b.done).length ? `${S.bills.filter(b => !b.done).length} bills · alerts ${S.settings.notify ? 'on' : 'off'}` : 'Electricity, rent, insurance, subscriptions')}
   </div></section>
   <section class="sec"><div class="sec-h"><h2>Plan &amp; save</h2></div><div class="card rows">
@@ -3052,6 +3055,9 @@ async function onReceiptFile(file) {
 }
 $('#inCamera').addEventListener('change', e => { onReceiptFile(e.target.files[0]); e.target.value = ''; });
 for (const id of ['#inBillCam', '#inBillFile']) $(id).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (sheets.length && sheets[sheets.length - 1].wrap._kind === 'scan') closeSheet(); setTimeout(() => scanBillFile(f), 120); });
+document.addEventListener('change', e => { const el = e.target; if (!el.matches || !el.matches('[data-lr]') || !el.value) return;
+  const c = lrCfg(), t = c.times.slice(); t[+el.dataset.lr] = el.value; S.settings.logRem = { ...c, times: t }; save(); lrSync(true);
+  if (sheets.length) setSheet(sheets[sheets.length - 1].wrap, logRemHTML()); toast('Reminder at ' + lrLabel(el.value)); });
 $('#inGallery').addEventListener('change', e => { onReceiptFile(e.target.files[0]); e.target.value = ''; });
 
 /* ---------------- account / category managers ---------------- */
@@ -3334,6 +3340,40 @@ function smsSheetHTML() {
   </div><div class="sh-foot"><button class="btn primary" data-act="smsDetect">Detect transactions</button></div>`;
 }
 
+
+/* ---------------- Log reminder: a phone nudge at your times if nothing was logged since the last one (sent by the Dayline reminder service) ---------------- */
+const LR_DEF = ['13:00', '18:45', '22:15'];
+const lrCfg = () => S.settings.logRem || { on: false, times: LR_DEF.slice() };
+const lrLast = () => Math.max(0, ...S.txns.map(t => +t.createdAt || 0));
+const lrLabel = hm => { const [h, m] = hm.split(':').map(Number); return (h % 12 || 12) + (m ? ':' + pad(m) : '') + (h < 12 ? ' am' : ' pm'); };
+let lrSent = '';
+function lrSync(force) {
+  if (!fbUser || !window.firebase || !S.settings.logRem) return;
+  const c = lrCfg(), o = { on: !!c.on, times: c.times, tz: -new Date().getTimezoneOffset(), last: lrLast() }, j = JSON.stringify(o);
+  if (!force && j === lrSent) return; lrSent = j;
+  firebase.firestore().doc(`pushq/${fbUser.uid}/hisaab/cfg`).set(o, { merge: true }).catch(() => { lrSent = ''; });
+}
+async function lrSubscribe() {
+  const reg = await swReg(); if (!reg || !reg.pushManager) throw new Error('This browser cannot get reminders');
+  const pub = (await firebase.firestore().doc('pub/vapid').get()).data(); if (!pub || !pub.publicKey) throw new Error('The reminder service is not ready yet');
+  const b = pub.publicKey.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(b + '='.repeat((4 - b.length % 4) % 4)), key = Uint8Array.from(raw, ch => ch.charCodeAt(0));
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))) !== btoa(raw)) { await sub.unsubscribe(); sub = null; }
+  sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  let dev = localStorage.getItem('hisaab-dev'); if (!dev) { dev = uid(); localStorage.setItem('hisaab-dev', dev); }
+  await firebase.firestore().doc(`pushq/${fbUser.uid}/hsubs/${dev}`).set({ sub: JSON.parse(JSON.stringify(sub)), at: Date.now(), ua: navigator.userAgent.slice(0, 120) });
+}
+function logRemHTML() {
+  const c = lrCfg();
+  return head('Log reminder') + `<div class="sh-body">
+    <button class="toggle-row" data-act="lrToggle">${ic('bell')}<span><b>Remind me to log</b><small>A notification at these times if nothing was added since the last one</small></span><span class="switch${c.on ? ' on' : ''}"></span></button>
+    <div class="lr-times">${c.times.map((t, i) => `<label class="lr-t"><b>${lrLabel(t)}</b><input type="time" value="${t}" data-lr="${i}" aria-label="Reminder ${i + 1}"></label>`).join('')}</div>
+    <p class="small muted" style="margin:0;font-weight:600">Tap a time to change it. Tapping the reminder opens Hisaab ready to add an entry. Works while Hisaab is closed.</p></div>`;
+}
+function lrPrompt() {
+  const c = lrCfg(); if (c.on || S.settings.lrHide || !PROF.fbOn || !('PushManager' in window)) return '';
+  return `<div class="rf-prompt lr-prompt"><span>🔔</span><b>Remind me to log</b><small>At ${c.times.map(lrLabel).join(', ')} if nothing was added</small><button class="btn sm primary" data-act="lrToggle">Turn on</button><button class="lr-x" data-act="lrHide" aria-label="Not now">${ic('x', 16)}</button></div>`;
+}
 /* ---------------- Hisaab Helper (Android): payments picked up from notifications arrive here ---------------- */
 function helperImport() {
   const m = (location.hash || '').match(/#helper=([A-Za-z0-9_-]+)/); if (!m || !S) return;
@@ -5603,6 +5643,7 @@ async function fbPush() {
       ops.slice(i, i + 400).forEach(([k, j, h]) => { if (j === null) { b.delete(col.doc(fbDocId(k))); delete fbKnown[k]; } else { b.set(col.doc(fbDocId(k)), { j, t: now }); fbKnown[k] = h; } });
       await b.commit(); }
     if (ops.length) { fbLast = Date.now(); fbSaveKnown(); }
+    lrSync();
   } catch (e) { fbErr = e.message; fbState = 'error'; fbKnown = {}; try { (await fbCol(fbPid).get()).docs.forEach(d => { fbKnown[fbKey(d.id)] = fbHash(d.data().j || ''); }); } catch (er) {} refreshAccount(); }
   fbBusy = false;
 }
@@ -7175,6 +7216,19 @@ const A = {
   billPay: b => { const bl = S.bills.find(x => x.id === b.dataset.id); if (!bl) return; const fromForm = !!BFw; if (fromForm) closeSheet();
     const go = () => openTx(newForm(bl.type, { amountStr: bl.amount ? String(bl.amount) : '', accountId: accById(bl.accountId) ? bl.accountId : defaultAccountId(), toAccountId: bl.toAccountId || '', catId: bl.catId || '', subId: bl.subId || '', payee: bl.name, billId: bl.id }));
     fromForm ? setTimeout(go, 280) : go(); },
+  logRemSheet: () => openSheet(logRemHTML()),
+  lrHide: () => { S.settings.lrHide = true; save(); render(); },
+  lrToggle: async () => {
+    const c = lrCfg();
+    if (c.on) { S.settings.logRem = { ...c, on: false }; save(); lrSync(true); if (sheets.length) setSheet(sheets[sheets.length - 1].wrap, logRemHTML()); render(); return toast('Log reminder is off'); }
+    if (!('Notification' in window) || !('PushManager' in window)) return toast('This browser cannot show reminders');
+    if (!fbUser) return toast('Turn on phone & laptop sync first (More › account), then try again', 4500);
+    let perm = Notification.permission; if (perm !== 'granted') { try { perm = await Notification.requestPermission(); } catch (e) {} }
+    if (perm !== 'granted') return toast('Notifications are blocked. Allow them for Hisaab in Chrome settings.', 4500);
+    try { await lrSubscribe(); } catch (e) { return toast('Could not turn on reminders. ' + (e.message || ''), 5000); }
+    S.settings.logRem = { ...c, on: true }; save(); lrSync(true);
+    if (sheets.length && sheets[sheets.length - 1].wrap.querySelector('.lr-times')) setSheet(sheets[sheets.length - 1].wrap, logRemHTML()); render();
+    toast(`Reminders on · ${c.times.map(lrLabel).join(', ')}`, 3500); },
   alertsToggle: async () => {
     if (S.settings.notify) { S.settings.notify = false; save(); afterManagerChange(); toast('Due-date alerts are off'); return; }
     if (!('Notification' in window)) return toast('This browser cannot show notifications');

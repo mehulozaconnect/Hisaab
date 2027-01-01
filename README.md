@@ -46,6 +46,12 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+## 3.18.0 — Log reminder
+
+- At 1 pm, 6:45 pm and 10:15 pm (change them in More › Log reminder) your phone gets "Nothing logged since …" if you haven't added anything since the last reminder. Tap it and Hisaab opens ready to add.
+- Sent by the reminder service Dayline already uses, so it works while Hisaab is closed. Needs sync on.
+- Replaces the Android helper app, which is no longer needed.
+
 ## Helper build 2 — simpler reminder
 
 - The reminder now just says how many payments aren't logged yet and the total ("3 payments not logged yet · ₹555 spent since you last logged"), with **Log now**, **Later** and **Skip**.
