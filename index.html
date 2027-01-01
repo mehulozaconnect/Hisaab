@@ -1518,7 +1518,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.18.1';
+const APP_VERSION = '3.18.2';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3028,7 +3028,7 @@ async function saveTx(again) {
   if (oldReceipt) releaseReceipt(oldReceipt);
   save();
   const warn = base.type === 'expense' && !isClaim ? budgetWarning(base.catId, f.emiOn ? (f.emiFirst || f.date) : f.date) : '';
-  const keep = { accountId: base.accountId, ...(again && base.type !== 'transfer' ? { catId: f.catId, subId: f.subId, date: f.date } : {}), ...(again && base.type === 'transfer' ? { toAccountId: f.toAccountId, date: f.date } : {}) };
+  const keep = { accountId: base.accountId, ...(again && base.type !== 'transfer' ? { date: f.date } : {}), ...(again && base.type === 'transfer' ? { toAccountId: f.toAccountId, date: f.date } : {}) };
   if (f.receiptUrl) URL.revokeObjectURL(f.receiptUrl); f.receiptUrl = '';
   let spikeMsg = '';
   if (base.type === 'expense' && !isClaim && f.date.slice(0, 7) === today().slice(0, 7)) { const sp = spikeAlerts().find(a => a.cid === base.catId && a.level === 'over'); if (sp && !(S.settings.spikeToasted || {})[sp.key]) { (S.settings.spikeToasted ||= {})[sp.key] = 1; spikeMsg = `Saved. ${spikeText(sp)[0]} this month. ${sp.left > 0 ? `Try to stop ${sp.drv || sp.c.name} spending for the rest of the month.` : ''}`; save(); } }

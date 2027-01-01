@@ -46,6 +46,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+## 3.18.2
+
+- Save & new opens a clean form: no category carried over from the last entry (the date and account stay).
+
 ## 3.18.1
 
 - Tapping the log reminder now always opens Hisaab (it could land on Dayline, which shares the same website address).
