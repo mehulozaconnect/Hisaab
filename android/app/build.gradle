@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
+android {
+    namespace 'com.mehul.hisaabhelper'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mehul.hisaabhelper'
+        minSdk 29
+        targetSdk 34
+        versionCode runNo
+        versionName "1.0." + runNo
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('helper.jks')
+            storePassword 'hisaab-helper'
+            keyAlias 'hisaab'
+            keyPassword 'hisaab-helper'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

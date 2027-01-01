@@ -1516,7 +1516,7 @@ input,textarea,[contenteditable],.selectable{-webkit-user-select:text;user-selec
 
 <script>
 'use strict';
-const APP_VERSION = '3.16.0';
+const APP_VERSION = '3.17.0';
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3242,6 +3242,8 @@ function parseSms(raw) {
 function guessCategory(type, payee, text) {
   const learned = S.payeeMap[normKey(payee)];
   if (learned && learned.type === type && catById(learned.catId)) return learned;
+  const own = payee ? learnedCat(payee, type) : null; if (own && catById(own.catId)) return own;
+  return null; // only your own history fills the category
   for (const [re, cn, sn] of KW) {
     const c = S.categories.find(x => x.type === type && x.name === cn); if (!c) continue;
     if (re.test(payee) || (type === 'income' && re.test(text))) return { catId: c.id, subId: c.subs.find(s => s.name === sn)?.id || '' };
@@ -3331,6 +3333,30 @@ function smsSheetHTML() {
     </ol></div></section>
   </div><div class="sh-foot"><button class="btn primary" data-act="smsDetect">Detect transactions</button></div>`;
 }
+
+/* ---------------- Hisaab Helper (Android): payments picked up from notifications arrive here ---------------- */
+function helperImport() {
+  const m = (location.hash || '').match(/#helper=([A-Za-z0-9_-]+)/); if (!m || !S) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  let arr = [];
+  try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; const bin = atob(b), bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0)); arr = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { return toast('Could not read the payments from Hisaab Helper'); }
+  const items = [];
+  for (const o of Array.isArray(arr) ? arr : []) {
+    const x = String(o.x || ''), when = new Date(+o.t || Date.now()), p = parseSms(x); if (!p) continue;
+    { const first = x.split(' . ')[0], nm = first.match(/\b(?:paid to|sent to|payment to|to|at|from)\s+([A-Za-z][A-Za-z0-9 .&'_-]{1,40}?)(?=\s*[.,;:()!]|\s+(?:on|via|ref|upi|using|for|is|has|with|by|in)\b|\s*$)/i);
+      if (nm && !BAD_PAYEE.test(nm[1]) && !/@/.test(nm[1])) p.payee = cleanPayee(nm[1]); } // the name the UPI app shows beats the UPI ID
+    if (!parseDateAny(x)) p.date = ymd(when);
+    const f = smsToForm(p, x); f.time = pad(when.getHours()) + ':' + pad(when.getMinutes());
+    const amt = evalAmount(f.amountStr), mins = t => { const [h, mi] = String(t || '12:00').split(':').map(Number); return h * 60 + mi; };
+    const near = S.txns.some(t => t.type === f.type && Math.abs(t.amount - amt) < 0.01 && t.date === f.date && Math.abs(mins(t.time) - mins(f.time)) <= 45);
+    items.push({ p, f, dup: isDuplicate(f) || near, raw: x });
+  }
+  if (!items.length) return toast('Nothing new from Hisaab Helper');
+  if (items.every(x => x.dup)) return toast(`All ${items.length} payment${items.length > 1 ? 's are' : ' is'} already in Hisaab`);
+  while (sheets.length) closeSheet();
+  showDetected(items);
+}
+window.addEventListener('hashchange', helperImport);
 async function checkClipboard() {
   if (LK.on || !S?.settings.smsClipboard || !navigator.clipboard?.readText || sheets.length || document.visibilityState !== 'visible') return;
   try { const p = await navigator.permissions.query({ name: 'clipboard-read' }); if (p.state !== 'granted') return; } catch (e) { return; }
@@ -7372,6 +7398,7 @@ async function boot() {
   if (S.settings.pin) showLock(after); else after();
   if (S.settings.driveClientId && navigator.onLine) setTimeout(() => loadGis().catch(() => {}), 2500);
   if (PROF.fbOn) fbInit().catch(() => { fbState = 'offline'; });
+  setTimeout(helperImport, 600);
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();

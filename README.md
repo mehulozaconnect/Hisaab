@@ -46,6 +46,13 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+## 3.17.0 — Hisaab Helper for Android
+
+- New small Android app, **Hisaab Helper** (`android/`), built by GitHub Actions into a release (`hisaab-helper.apk`).
+- It reads payment notifications from bank SMS and UPI apps on the phone, keeps today's list, and at set times (1 pm, 6 pm, 9:30 pm by default) slides up a card if anything new came in.
+- "Add to Hisaab" opens Hisaab with those payments ready to check and save; ones already added are unticked.
+- Categories are now filled only from your own past entries, never from generic guesses.
+
 ## 3.16.0
 - Reflection (replaces Month review): for any month or year — a saved-% ring with earned / spent / saved, where you overspent against your usual (bars with a usual-line), over-budget categories, small things that added up, where you did better, and your biggest expenses. The Year view adds earned vs spent for every month with your best and costliest month.
 - A "Your <month> in review" card appears on Home for the first week of each month, and "Your <year> in review" from 31 Dec to 10 Jan. It disappears once opened. Also in Analysis and More.
