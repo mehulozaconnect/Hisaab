@@ -1,5 +1,5 @@
 // Hisaab service worker: works offline, picks up new versions when online, and checks due dates in the background.
-const CACHE = 'hisaab-v3.18.0';
+const CACHE = 'hisaab-v3.18.1';
 const LIBS = 'hisaab-libs-1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
@@ -75,8 +75,12 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if ('focus' in c) return (url !== self.registration.scope && c.navigate ? c.navigate(url).catch(() => c) : Promise.resolve(c)).then(w => (w || c).focus());
-    return self.clients.openWindow(url);
+    // only Hisaab's own windows: Dayline and other apps share this website address
+    const mine = list.filter(c => c.url && c.url.startsWith(self.registration.scope));
+    const c = mine.find(x => x.focused) || mine[0];
+    if (!c) return self.clients.openWindow(url);
+    return c.focus().then(w => (url !== self.registration.scope && (w || c).navigate) ? (w || c).navigate(url).catch(() => self.clients.openWindow(url)) : w)
+      .catch(() => self.clients.openWindow(url));
   }));
 });
 /* Log reminder pushed by the reminder service (only when nothing was logged since your last reminder time) */

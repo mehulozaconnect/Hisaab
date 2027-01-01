@@ -46,6 +46,10 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+## 3.18.1
+
+- Tapping the log reminder now always opens Hisaab (it could land on Dayline, which shares the same website address).
+
 ## 3.18.0 — Log reminder
 
 - At 1 pm, 6:45 pm and 10:15 pm (change them in More › Log reminder) your phone gets "Nothing logged since …" if you haven't added anything since the last reminder. Tap it and Hisaab opens ready to add.
