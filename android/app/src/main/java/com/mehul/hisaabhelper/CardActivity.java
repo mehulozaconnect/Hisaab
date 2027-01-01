@@ -69,7 +69,7 @@ public class CardActivity extends Activity {
         GradientDrawable pb = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Color.parseColor("#1F8A5B"), Color.parseColor("#4CC38A")}); pb.setCornerRadius(dp(18)); pill.setBackground(pb);
         top.addView(pill, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout tx = new LinearLayout(this); tx.setOrientation(LinearLayout.VERTICAL); tx.setPadding(dp(14), 0, 0, 0);
-        TextView kick = new TextView(this); kick.setText("PAYMENTS · " + new SimpleDateFormat("h:mm a", Locale.ENGLISH).format(new Date()).toLowerCase(Locale.ENGLISH));
+        TextView kick = new TextView(this); kick.setText("HISAAB · " + new SimpleDateFormat("h:mm a", Locale.ENGLISH).format(new Date()).toLowerCase(Locale.ENGLISH));
         kick.setTextColor(Color.parseColor("#7FD6A8")); kick.setTextSize(12); kick.setTypeface(Typeface.DEFAULT_BOLD); kick.setLetterSpacing(0.08f);
         TextView t = new TextView(this); t.setText(i.getStringExtra("title")); t.setTextColor(Color.WHITE); t.setTextSize(21); t.setTypeface(Typeface.DEFAULT_BOLD);
         tx.addView(kick); tx.addView(t);
@@ -80,11 +80,11 @@ public class CardActivity extends Activity {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(14); bl.bottomMargin = dp(20);
         card.addView(bd, bl);
 
-        Button add = btn("＋  Add to Hisaab", accent, Color.WHITE);
+        Button add = btn(test ? "OK" : "Log now", accent, Color.WHITE);
         card.addView(add, new LinearLayout.LayoutParams(-1, dp(56)));
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, dp(52)); rl.topMargin = dp(10);
-        Button snooze = btn("In 15 min", Color.parseColor("#262338"), Color.WHITE);
+        Button snooze = btn("Later", Color.parseColor("#262338"), Color.WHITE);
         Button skip = btn("Skip", Color.parseColor("#262338"), Color.parseColor("#C9C5DE"));
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, -1, 1), half2 = new LinearLayout.LayoutParams(0, -1, 1); half2.leftMargin = dp(10);
         row.addView(snooze, half); row.addView(skip, half2);
@@ -97,7 +97,7 @@ public class CardActivity extends Activity {
 
         add.setOnClickListener(v -> {
             quiet(); cancelNote();
-            if (test) Toast.makeText(this, "That was a test. Real payments open in Hisaab.", Toast.LENGTH_SHORT).show();
+            if (test) { }
             else if (!Store.sendToHisaab(this, Store.pending(this))) Toast.makeText(this, "Could not open Hisaab", Toast.LENGTH_SHORT).show();
             finish();
         });

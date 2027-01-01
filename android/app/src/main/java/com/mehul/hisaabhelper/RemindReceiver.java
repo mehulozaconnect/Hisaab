@@ -82,31 +82,32 @@ public class RemindReceiver extends BroadcastReceiver {
 
     /** the card (or, without the pop-up permission, a normal notification). Nothing new: nothing shows. */
     static void show(Context c, boolean test) {
-        List<JSONObject> items = test ? new ArrayList<>() : Store.pending(c);
+        List<JSONObject> items = Store.pending(c);
         if (!test && items.isEmpty()) return;
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED && !android.provider.Settings.canDrawOverlays(c)) return;
-        String title = test ? "This is how it will look" : items.size() == 1 ? "1 payment to add" : items.size() + " payments to add";
-        StringBuilder body = new StringBuilder();
-        if (test) body.append("₹90 · Nariyal Pani · 10:42 am\n₹15 · Chai · 11:05 am");
+        int n = items.size(); double out = 0, in = 0;
+        for (JSONObject o : items) { if (o.optBoolean("in")) in += o.optDouble("amt"); else out += o.optDouble("amt"); }
+        String title, body;
+        if (n == 0) { title = "All logged ✓"; body = "No unlogged payments right now. When there are, this reminder will say how many."; }
         else {
-            double out = 0; for (JSONObject o : items) if (!o.optBoolean("in")) out += o.optDouble("amt");
-            for (int k = 0; k < Math.min(4, items.size()); k++) body.append(k > 0 ? "\n" : "").append(Store.line(items.get(k)));
-            if (items.size() > 4) body.append("\n+ ").append(items.size() - 4).append(" more");
-            if (out > 0 && items.size() > 1) body.append("\nTotal spent ").append(Store.rupees(out));
+            title = n == 1 ? "1 payment not logged yet" : n + " payments not logged yet";
+            String money = out > 0 ? Store.rupees(out) + " spent" : "";
+            if (in > 0) money += (money.isEmpty() ? "" : ", ") + Store.rupees(in) + " received";
+            body = money + " since you last logged. Log now to keep Hisaab up to date.";
         }
         channels(c);
         boolean card = android.provider.Settings.canDrawOverlays(c);
-        Intent cardI = new Intent(c, CardActivity.class).putExtra("title", title).putExtra("body", body.toString()).putExtra("test", test);
-        PendingIntent open = PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class).putExtra("send", !test), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent cardI = new Intent(c, CardActivity.class).putExtra("title", title).putExtra("body", body).putExtra("test", n == 0);
+        PendingIntent open = PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class).putExtra("send", n > 0), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder nb = new Notification.Builder(c, card ? CH : CH_LOUD)
                 .setSmallIcon(android.R.drawable.ic_menu_agenda)
                 .setContentTitle("₹ " + title)
-                .setContentText(body.toString().split("\n")[0])
-                .setStyle(new Notification.BigTextStyle().bigText(body.toString()))
+                .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(open).setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER)
-                .addAction(new Notification.Action.Builder(null, "Add to Hisaab", open).build())
-                .addAction(new Notification.Action.Builder(null, "In 15 min", PendingIntent.getBroadcast(c, 5, new Intent(c, RemindReceiver.class).setAction(SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build())
+                .addAction(new Notification.Action.Builder(null, "Log now", open).build())
+                .addAction(new Notification.Action.Builder(null, "Later", PendingIntent.getBroadcast(c, 5, new Intent(c, RemindReceiver.class).setAction(SNOOZE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build())
                 .addAction(new Notification.Action.Builder(null, "Skip", PendingIntent.getBroadcast(c, 6, new Intent(c, RemindReceiver.class).setAction(SKIP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         if (!card) nb.setFullScreenIntent(PendingIntent.getActivity(c, 7, cardI, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
         try { c.getSystemService(NotificationManager.class).notify(NID, nb.build()); } catch (Exception ignored) { }

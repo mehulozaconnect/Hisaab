@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
         Button send = solid("Add " + (Store.pending(this).isEmpty() ? "" : Store.pending(this).size() + " ") + "to Hisaab now");
         send.setOnClickListener(v -> { List<JSONObject> p = Store.pending(this); if (p.isEmpty()) Toast.makeText(this, "Nothing new to add", Toast.LENGTH_SHORT).show(); else Store.sendToHisaab(this, p); });
         btns.addView(send, new LinearLayout.LayoutParams(-1, dp(54)));
-        Button test = chip("Show a test card");
+        Button test = chip("Preview the reminder");
         test.setOnClickListener(v -> RemindReceiver.show(this, true));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, dp(50)); tl.topMargin = dp(10);
         btns.addView(test, tl);

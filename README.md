@@ -46,6 +46,11 @@ Installing gives Hisaab its own icon and long-press shortcuts (Add expense, Ask 
 
 
 
+## Helper build 2 — simpler reminder
+
+- The reminder now just says how many payments aren't logged yet and the total ("3 payments not logged yet · ₹555 spent since you last logged"), with **Log now**, **Later** and **Skip**.
+- The preview uses your real unlogged payments; with none it says "All logged ✓". No sample items.
+
 ## 3.17.0 — Hisaab Helper for Android
 
 - New small Android app, **Hisaab Helper** (`android/`), built by GitHub Actions into a release (`hisaab-helper.apk`).
